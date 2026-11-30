@@ -1,24 +1,20 @@
 /* =========================================================
    TRENDULUM STORE SETTINGS
    Change these values to match your business.
-   You don't need to touch any other file for these.
    ========================================================= */
 window.STORE = {
   name: 'Trendulum',
   tagline: 'Trending clothes, watches and shoes',
 
-  // WhatsApp number that receives orders (country code + number, digits only).
-  // Example for India: '919876543210'. Leave '' to hide WhatsApp buttons.
+  // WhatsApp number that receives and confirms orders
+  // (country code + number, digits only).
   whatsapp: '',
+  phoneDisplay: '[removed]',
 
-  // OPTIONAL: get every order by email. Create a free form at https://formspree.io,
+  // OPTIONAL: also get every order by email. Create a free form at https://formspree.io,
   // then paste its link here, e.g. 'https://formspree.io/f/abcdwxyz'. Leave '' to skip.
   orderEndpoint: '',
 
-  // Your UPI ID for "Pay by UPI" (example: 'trendulum@okaxis'). Leave '' to hide UPI.
-  upiId: '',
-
-  phoneDisplay: '[YOUR PHONE]',
   email: '[YOUR EMAIL]',
   address: '[YOUR BUSINESS ADDRESS]',
   supportHours: 'Mon–Sat, 10am–7pm',
@@ -36,6 +32,9 @@ window.STORE = {
     TREND20: { percent: 20, minOrder: 4999, label: '20% off orders above ₹4,999' }
   },
 
-  // Thin announcement bar at the very top. Leave '' to hide it.
-  announcement: 'Free delivery on orders above ₹999 · Use code WELCOME10 for 10% off'
+  // Scrolling black bar at the very top. Leave [] to hide it.
+  announcements: ['Cash on delivery across India', 'Free delivery above ₹999', 'Use code WELCOME10 for 10% off', 'Orders confirmed on WhatsApp'],
+
+  // Scrolling black bar above the footer.
+  promises: ['Cash on delivery available', 'Order confirmation on WhatsApp', 'Free delivery above ₹999', '7-day easy returns', 'Shipping across India']
 };

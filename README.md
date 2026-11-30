@@ -1,6 +1,6 @@
 # Trendulum Store
 
-A complete, mobile-friendly online store for **clothes, watches and shoes**, styled from the Trendulum logo. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
+A complete, mobile-friendly online store for **clothes, watches and shoes** with a clean editorial design. **Cash on delivery only** — every order is confirmed on **WhatsApp ([removed])**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
 ## What shoppers can do
 - Browse **30 products** with real photos across Clothes, Watches and Shoes
@@ -9,8 +9,10 @@ A complete, mobile-friendly online store for **clothes, watches and shoes**, sty
 - **Wishlist** (♥) and **bag** that are remembered on their device
 - **Coupons** (`WELCOME10`, `TREND20`), free-delivery progress bar, savings shown
 - **Checkout without an account**: name, mobile, address, state — with friendly error messages
-- Pay by **cash on delivery** or **UPI** (when you add your UPI ID)
-- Order confirmation, **Confirm on WhatsApp** button, and a **My orders** page
+- **Cash on delivery** for every order (no online payment)
+- **Place order → WhatsApp opens** with the full order (items, total, address); the customer taps Send and you confirm
+- "Ask about this on WhatsApp" on every product, plus a floating WhatsApp chat button
+- Order confirmation page and a **My orders** page
 - About, Contact, FAQs, Delivery & returns, Privacy and Terms pages
 - Phone-friendly bottom menu (Home · Shop · Wishlist · Bag)
 
@@ -19,14 +21,13 @@ Open **`config.js`** and fill in:
 
 | Setting | What to put |
 |---|---|
-| `whatsapp` | Your WhatsApp number with country code, digits only, e.g. `919876543210`. Customers can then send their order to you in one tap. |
+| `whatsapp` | WhatsApp number that receives orders (now ``). Country code + number, digits only. |
 | `orderEndpoint` | *(Recommended)* A free [Formspree](https://formspree.io) form link. Every order is then **emailed to you automatically**. |
-| `upiId` | Your UPI ID (e.g. `trendulum@okaxis`) to accept UPI payments. |
 | `phoneDisplay`, `email`, `address` | Your contact details shown on the site. |
 | `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |
 | `coupons` | Your discount codes. |
 
-> ⚠️ Without `whatsapp` or `orderEndpoint`, orders are only saved in the shopper's browser and **you won't receive them**. Set at least one before going live.
+> Orders reach you when the customer taps **Send** in WhatsApp. For a backup copy of every order by email, also set `orderEndpoint`.
 
 ## Products
 Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, description and photo.
@@ -45,8 +46,7 @@ Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, desc
 
 ## Before going live, check
 - Your returns, delivery and COD promises in `config.js` match what you really offer
-- Replace `[YOUR PHONE]`, `[YOUR EMAIL]` and `[YOUR BUSINESS ADDRESS]` in `config.js`
-- Card payments need a payment gateway (e.g. Razorpay); this version supports COD and UPI
+- Replace `[YOUR EMAIL]` and `[YOUR BUSINESS ADDRESS]` in `config.js`
 
 ## Run it on your computer
 Double-click `index.html`, or run `npx serve` in this folder.
