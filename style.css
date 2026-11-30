@@ -163,7 +163,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .inline-form input { flex: 1 1 220px; min-height: 52px; border-radius: 999px; border: 0; padding: 0 20px; color: var(--ink); }
 
 /* ===== Shop page ===== */
-.page-head { padding: 34px 0 10px; }
+.page-head { padding-top: 34px; padding-bottom: 10px; }
 .crumbs { font-size: 14px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .crumbs a { text-decoration: none; }
 .crumbs a:hover { text-decoration: underline; }
