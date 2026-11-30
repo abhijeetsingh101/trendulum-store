@@ -104,9 +104,8 @@
   function card(p) {
     var inWish = wish.indexOf(p.id) >= 0, o = off(p);
     return '<article class="card">' +
-      '<a class="card-img" href="#/product/' + p.id + '" tabindex="-1" aria-hidden="true"><img loading="lazy" src="' + img(p.img, 600) + '"' + srcset(p.img) + ' alt="" width="600" height="750"></a>' +
+      '<a class="card-img" href="#/product/' + p.id + '" tabindex="-1" aria-hidden="true"><img loading="lazy" src="' + img(p.img, 600) + '"' + srcset(p.img) + ' alt="" width="600" height="750">' + (o >= 20 ? '<span class="badge sale">−' + o + '%</span>' : '') + '</a>' +
       (p.badge === 'trending' ? '<span class="badge">' + flame + 'Hot</span>' : p.badge === 'new' ? '<span class="badge new">New</span>' : '') +
-      (o >= 20 ? '<span class="badge sale">−' + o + '%</span>' : '') +
       '<button class="wish-btn" data-act="wish" data-id="' + p.id + '" aria-pressed="' + inWish + '" aria-label="Save ' + esc(p.name) + ' to wishlist">' + I.heart + '</button>' +
       '<div class="card-body"><a class="card-title" href="#/product/' + p.id + '">' + esc(p.name) + '</a>' +
       '<button class="quick" data-act="quick" data-id="' + p.id + '" aria-label="' + (oneSize(p) ? 'Add ' + esc(p.name) + ' to bag' : 'Choose a size for ' + esc(p.name)) + '">+</button>' +
