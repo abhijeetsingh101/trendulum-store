@@ -56,23 +56,18 @@ Place a test order on the store — it appears in the admin panel and you get an
 1. Sign up at **https://dashboard.razorpay.com** and complete KYC (business details + bank account). Until KYC is approved you can still use **Test mode**.
 2. In the Razorpay dashboard: **Account & Settings → API Keys → Generate key** (do this in **Test mode** first).
    Copy the **Key ID** (`rzp_test_…`) and the **Key Secret** (shown only once).
-3. Add the keys to your Apps Script **privately** (they never go in the code or on the website):
-   **Project Settings (⚙️ on the left) → Script properties → Add script property**, twice:
-
-   | Property | Value |
-   |---|---|
-   | `RAZORPAY_KEY_ID` | your Key ID (`rzp_test_…`) |
-   | `RAZORPAY_KEY_SECRET` | your Key Secret |
-
-   Click **Save script properties**.
-4. Back in the editor, choose the function **testRazorpay** and click **Run ▶**. The log should say
-   **"Razorpay keys work ✓ (TEST mode)"**. (It creates a ₹1 test order that is never charged.)
-   Then publish: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (the URL stays the same).
+3. In your Apps Script, fill in:
+   ```js
+   RAZORPAY_KEY_ID: 'rzp_test_xxxxxxxx',
+   RAZORPAY_KEY_SECRET: 'xxxxxxxxxxxxxxxx',
+   ```
+   Save, then run **setup** again.
+4. Publish the new version: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** (the URL stays the same).
 5. Test: on your store, add an item, go to checkout, choose **Pay online** and pay with Razorpay's test UPI/card
    (see https://razorpay.com/docs/payments/payments/test-card-details/). The order appears in the admin panel marked **Paid online**.
 6. Make sure **Account & Settings → Payment capture** is set to **Automatic** (the default), so payments settle to your bank by themselves.
-7. **Go live:** once KYC is approved, switch the dashboard to **Live mode**, generate live keys (`rzp_live_…`), replace the two Script properties with them,
-   run **testRazorpay** again, and deploy a new version. Also add your website under **Account & Settings → Website and app details** if Razorpay asks.
+7. **Go live:** once KYC is approved, switch the dashboard to **Live mode**, generate live keys (`rzp_live_…`), paste them in
+   the script, run **setup**, and deploy a new version. Also add your website under **Account & Settings → Website and app details** if Razorpay asks.
 
 How it works for customers: at checkout they pick **Pay online** or **Cash on delivery**. Online payment opens Razorpay's
 secure window; the amount is calculated on your server from your website's prices (customers can't change it). Paid orders
