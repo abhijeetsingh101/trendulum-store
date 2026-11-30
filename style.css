@@ -322,7 +322,8 @@ details.acc p { margin: 0 0 12px; color: var(--muted); }
 
 /* ===== Toast & modal ===== */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--ink); color: #fff; padding: 14px 20px; border-radius: 16px; font-weight: 500; z-index: 90; transition: transform .25s; display: flex; gap: 14px; align-items: center; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
-.toast.show { transform: translate(-50%, 0); }
+.toast { visibility: hidden; opacity: 0; }
+.toast.show { transform: translate(-50%, 0); visibility: visible; opacity: 1; }
 .toast a { color: var(--amber); font-weight: 700; white-space: nowrap; }
 .modal { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
