@@ -4,12 +4,15 @@
   var S = window.STORE || {};
   var CUR = S.currency || '₹';
   var STATUSES = ['New', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+  var TABS = ['New', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Awaiting payment', 'All'];
+  var TAB_LABEL = { 'Awaiting payment': 'Unpaid' };
   var NEXT = {
+    'Awaiting payment': 'The customer opened online payment but it has not been confirmed. Tap “Check payment” — if it was paid, the order moves to New.',
     New: 'Call or WhatsApp the customer to confirm the order, then tap Confirmed.',
     Confirmed: 'Pack the items, print the packing slip, then tap Packed.',
     Packed: 'Hand the parcel to your courier, then tap Shipped.',
     Shipped: 'When the courier delivers and you get the cash, tap Delivered.',
-    Delivered: 'Done! Cash collected.',
+    Delivered: 'Done! Order delivered.',
     Cancelled: 'This order was cancelled.'
   };
 
@@ -18,7 +21,19 @@
   var money = function (n) { return CUR + Math.round(Number(n) || 0).toLocaleString('en-IN'); };
   var fmtDate = function (d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
 
-  var state = { orders: [], tab: 'New', q: '', key: '', demo: false, openId: null, loading: false, lastSync: null };
+  function paid(o) { return o.payStatus === 'Paid'; }
+  function nextStep(o) {
+    if (paid(o) && o.status === 'New') return 'Paid online ✓ — no need to confirm. Pack the items, then tap “Create Shiprocket shipment” (or Packed).';
+    if (state.shiprocket && !o.awb && (o.status === 'Confirmed' || o.status === 'Packed')) return 'Pack the items, then tap “Create Shiprocket shipment” — the courier and pickup are booked for you.';
+    if (o.awb && o.status === 'Packed') return 'Keep the parcel ready with the label stuck on it. The courier picks it up; tap “Update tracking” to refresh.';
+    if (o.awb && o.status === 'Shipped') return 'On the way with ' + (o.courier || 'the courier') + '. Tracking updates the status automatically.';
+    if (paid(o) && o.status === 'Delivered') return 'Done! Delivered and paid online.';
+    return NEXT[o.status] || '';
+  }
+  function payBadge(o) {
+    return paid(o) ? '<span class="pay-b paid">Paid online</span>' : o.status === 'Awaiting payment' ? '<span class="pay-b unpaid">Unpaid</span>' : '<span class="pay-b cod">COD</span>';
+  }
+  var state = { orders: [], razorpay: false, shiprocket: false, tab: 'New', q: '', key: '', demo: false, openId: null, loading: false, lastSync: null };
 
   /* ---------------- API ---------------- */
   function api(action, data) {
@@ -57,14 +72,24 @@
       var d = new Date(now - (i * 7 + 1) * h);
       return { id: 'TR' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + ['K7Q2', 'M3XA', 'P9LD', 'Z4TB', 'H8WC', 'R2NE'][i],
         date: d.toISOString(), status: sts[i], customer: { name: p[0], phone: p[1], email: '', address: p[2], landmark: p[3], city: p[4], state: p[5], pincode: p[6] },
-        items: items, sub: sub, disc: 0, coupon: '', ship: ship, fee: 0, total: sub + ship, pay: 'Cash on delivery', note: i === 2 ? 'Customer asked for evening delivery' : '', updated: d.toISOString() };
-    });
+        items: items, sub: sub, disc: 0, coupon: '', ship: ship, fee: 0, total: sub + ship, pay: i === 1 || i === 4 ? 'Online (Razorpay)' : 'Cash on delivery',
+        payStatus: i === 4 ? 'Paid' : i === 1 ? 'Paid' : 'COD', rzpPayment: i === 1 || i === 4 ? 'pay_Demo' + i + 'XyZ' : '',
+        awb: i >= 4 ? '1909822' + i + '41' : '', courier: i >= 4 ? 'Delhivery Surface' : '', label: '', tracking: i === 4 ? 'IN TRANSIT' : i === 5 ? 'DELIVERED' : '',
+        note: i === 2 ? 'Customer asked for evening delivery' : '', updated: d.toISOString() };
+    }).concat([{ id: 'TR' + new Date(now).toISOString().slice(2, 10).replace(/-/g, '') + '-U5PA', date: new Date(now - 0.5 * h).toISOString(), status: 'Awaiting payment',
+      customer: { name: 'Neha Gupta', phone: '9812345670', email: 'neha@example.com', address: '18 Civil Lines', landmark: '', city: 'Jaipur', state: 'Rajasthan', pincode: '302006' },
+      items: [{ name: 'Skybags Neon Stripe Backpack', size: 'One size', qty: 1, price: 900 }], sub: 900, disc: 0, coupon: '', ship: 79, fee: 0, total: 979,
+      pay: 'Online (Razorpay)', payStatus: 'Unpaid', note: '', updated: new Date(now - 0.5 * h).toISOString() }]);
   }
   function demoApi(action, data) {
     if (!demoOrders) demoOrders = makeDemo();
     return new Promise(function (res) {
       setTimeout(function () {
-        if (action === 'list') res({ ok: true, orders: JSON.parse(JSON.stringify(demoOrders)) });
+        var o = demoOrders.filter(function (x) { return x.id === data.id; })[0];
+        if (action === 'list') res({ ok: true, razorpay: true, shiprocket: true, orders: JSON.parse(JSON.stringify(demoOrders)) });
+        else if (action === 'pay_check') { o.payStatus = 'Paid'; o.status = 'New'; o.rzpPayment = 'pay_DemoChecked'; res({ ok: true, paid: true }); }
+        else if (action === 'ship') { o.awb = '19098' + Math.floor(100000 + Math.random() * 899999); o.courier = 'Delhivery Surface'; o.tracking = 'Pickup scheduled'; if (o.status === 'New' || o.status === 'Confirmed') o.status = 'Packed'; res({ ok: true, awb: o.awb, courier: o.courier, label: '' }); }
+        else if (action === 'track_ship') { o.tracking = 'IN TRANSIT'; if (o.status === 'Packed') o.status = 'Shipped'; res({ ok: true, tracking: o.tracking, status: o.status }); }
         else if (action === 'update') {
           demoOrders.forEach(function (o) { if (o.id === data.id) { if (data.status) o.status = data.status; if (typeof data.note === 'string') o.note = data.note; o.updated = new Date().toISOString(); } });
           res({ ok: true });
@@ -114,6 +139,7 @@
     if (!quiet) $('#sync').textContent = 'Loading…';
     api('list').then(function (j) {
       state.orders = j.orders || [];
+      state.razorpay = !!j.razorpay; state.shiprocket = !!j.shiprocket;
       state.lastSync = new Date();
       $('#sync').textContent = 'Updated ' + state.lastSync.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
       render();
@@ -127,7 +153,7 @@
 
   function counts() {
     var c = { All: state.orders.length };
-    STATUSES.forEach(function (s) { c[s] = 0; });
+    TABS.forEach(function (s) { c[s] = 0; });
     state.orders.forEach(function (o) { c[o.status] = (c[o.status] || 0) + 1; });
     return c;
   }
@@ -143,30 +169,31 @@
   function render() {
     var c = counts(), today = new Date().toDateString();
     var todays = state.orders.filter(function (o) { return new Date(o.date).toDateString() === today; }).length;
-    var toCollect = state.orders.filter(function (o) { return ['New', 'Confirmed', 'Packed', 'Shipped'].indexOf(o.status) >= 0; }).reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
-    var collected = state.orders.filter(function (o) { return o.status === 'Delivered'; }).reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
+    var sum = function (f) { return state.orders.filter(f).reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0); };
+    var toCollect = sum(function (o) { return !paid(o) && ['New', 'Confirmed', 'Packed', 'Shipped'].indexOf(o.status) >= 0; });
+    var collected = sum(function (o) { return o.status !== 'Cancelled' && (paid(o) || o.status === 'Delivered'); });
     $('#stats').innerHTML =
       '<div class="stat ' + (c.New ? 'hot' : '') + '"><b>' + c.New + '</b><span>New — need confirming</span></div>' +
       '<div class="stat"><b>' + todays + '</b><span>Orders today</span></div>' +
-      '<div class="stat"><b>' + money(toCollect) + '</b><span>Cash to collect (open orders)</span></div>' +
-      '<div class="stat"><b>' + money(collected) + '</b><span>Collected (delivered)</span></div>';
-    $('#tabs').innerHTML = ['New', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'All'].map(function (s) {
-      return '<button class="tab" role="tab" data-tab="' + s + '" aria-selected="' + (state.tab === s) + '">' + s + '<i>' + (c[s] || 0) + '</i></button>';
+      '<div class="stat"><b>' + money(toCollect) + '</b><span>Cash to collect (open COD orders)</span></div>' +
+      '<div class="stat"><b>' + money(collected) + '</b><span>Received (paid online + delivered COD)</span></div>';
+    $('#tabs').innerHTML = TABS.filter(function (s) { return s !== 'Awaiting payment' || c[s] || state.tab === s; }).map(function (s) {
+      return '<button class="tab" role="tab" data-tab="' + s + '" aria-selected="' + (state.tab === s) + '">' + (TAB_LABEL[s] || s) + '<i>' + (c[s] || 0) + '</i></button>';
     }).join('');
     var list = filtered();
     if (!list.length) {
       $('#list').innerHTML = '<div class="empty"><img src="assets/flame.png" alt=""><p>' + (state.orders.length ? 'No orders here.' : 'No orders yet. They will appear here as soon as customers order.') + '</p></div>';
       return;
     }
-    $('#list').innerHTML = '<table class="olist"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Status</th><th style="text-align:right">Total (COD)</th><th></th></tr></thead><tbody>' +
+    $('#list').innerHTML = '<table class="olist"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Items</th><th>Status</th><th style="text-align:right">Total</th><th></th></tr></thead><tbody>' +
       list.map(function (o) {
         var c = o.customer || {}, n = (o.items || []).reduce(function (a, i) { return a + (Number(i.qty) || 0); }, 0);
         return '<tr class="row" data-open="' + esc(o.id) + '" tabindex="0" aria-label="Open order ' + esc(o.id) + '">' +
           '<td class="c-id id">' + esc(o.id) + '</td><td class="c-date">' + esc(fmtDate(o.date)) + '</td>' +
           '<td class="c-cust cust"><b>' + esc(c.name) + '</b><span>' + esc(c.city) + (c.pincode ? ' · ' + esc(c.pincode) : '') + ' · ' + esc(c.phone) + '</span></td>' +
           '<td class="c-items">' + n + (n === 1 ? ' item' : ' items') + '</td>' +
-          '<td class="c-status"><span class="pill st-' + esc(o.status) + '">' + esc(o.status) + '</span></td>' +
-          '<td class="c-total num">' + money(o.total) + '</td><td class="c-open"><button class="open-btn" data-open="' + esc(o.id) + '">Open</button></td></tr>';
+          '<td class="c-status"><span class="pill st-' + esc(o.status.split(' ')[0]) + '">' + esc(TAB_LABEL[o.status] || o.status) + '</span></td>' +
+          '<td class="c-total num">' + money(o.total) + payBadge(o) + '</td><td class="c-open"><button class="open-btn" data-open="' + esc(o.id) + '">Open</button></td></tr>';
       }).join('') + '</tbody></table>';
   }
 
@@ -176,8 +203,8 @@
     var c = o.customer;
     return 'Hi ' + c.name.split(' ')[0] + ', this is Trendulum 👋\nWe received your order *' + o.id + '*:\n' +
       (o.items || []).map(function (i) { return '• ' + i.name + ' (' + i.size + ') × ' + i.qty; }).join('\n') +
-      '\nTotal to pay on delivery: *' + money(o.total) + '*\nDelivery to: ' + c.address + ', ' + c.city + ' – ' + c.pincode +
-      '\n\nPlease reply YES to confirm your order. Thank you!';
+      (paid(o) ? '\nPaid online: *' + money(o.total) + '* ✓ (nothing to pay on delivery)' : '\nTotal to pay on delivery: *' + money(o.total) + '*') + '\nDelivery to: ' + c.address + ', ' + c.city + ' – ' + c.pincode +
+      (o.awb ? '\n\nShipped with ' + (o.courier || 'our courier') + '. Track: https://shiprocket.co/tracking/' + o.awb : '\n\nPlease reply YES to confirm your order.') + ' Thank you!';
   }
   function openOrder(id) {
     var o = findOrder(id);
@@ -189,10 +216,11 @@
     $('#dDate').textContent = 'Placed ' + fmtDate(o.date) + (o.updated && o.updated !== o.date ? ' · updated ' + fmtDate(o.updated) : '');
     $('#dTitle').textContent = 'Order ' + o.id;
     $('#dBody').innerHTML =
-      '<div class="next-step"><span class="pill st-' + esc(o.status) + '">' + esc(o.status) + '</span><span>' + esc(NEXT[o.status] || '') + '</span></div>' +
+      '<div class="next-step"><span class="pill st-' + esc(o.status.split(' ')[0]) + '">' + esc(TAB_LABEL[o.status] || o.status) + '</span><span>' + esc(nextStep(o)) + '</span></div>' +
       '<div class="actions">' +
       '<a class="btn btn-dark" href="tel:+91' + tel + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call</a>' +
       '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/91' + tel + '?text=' + encodeURIComponent(custMsg(o)) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/></svg>WhatsApp</a></div>' +
+      payBox(o) + shipBox(o) +
       '<div class="box"><div class="box-h">Change status</div><div class="status-grid">' + STATUSES.map(function (s) {
         return '<button data-status="' + s + '" aria-pressed="' + (o.status === s) + '">' + s + '</button>';
       }).join('') + '</div></div>' +
@@ -203,12 +231,48 @@
       (Number(o.disc) ? '<div class="kv"><span>Coupon ' + esc(o.coupon) + '</span><span>−' + money(o.disc) + '</span></div>' : '') +
       '<div class="kv"><span>Delivery</span><span>' + (Number(o.ship) ? money(o.ship) : 'Free') + '</span></div>' +
       (Number(o.fee) ? '<div class="kv"><span>COD fee</span><span>' + money(o.fee) + '</span></div>' : '') +
-      '<div class="kv total"><span>Collect in cash</span><span>' + money(o.total) + '</span></div></div></div>' +
+      '<div class="kv total"><span>' + (paid(o) ? 'Paid online' : o.status === 'Awaiting payment' ? 'To pay online' : 'Collect in cash') + '</span><span>' + money(o.total) + '</span></div></div></div>' +
       '<div class="box"><div class="box-h">Deliver to <button class="copy" data-copy="' + esc(addr) + '">Copy address</button></div><div class="box-b addr">' + esc(addr) + (c.email ? '\nEmail: ' + esc(c.email) : '') + '</div></div>' +
       '<div class="box"><div class="box-h">Private note</div><div class="box-b"><label class="sr-only" for="note">Private note</label><textarea id="note" placeholder="e.g. Customer wants evening delivery">' + esc(o.note) + '</textarea>' +
       '<button class="btn" id="saveNote" style="margin-top:8px">Save note</button></div></div>' +
       '<button class="btn btn-primary btn-block" id="printSlip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8"/><path d="M7 14h10v7H7z"/></svg>Print packing slip</button>';
     $('#drawer').hidden = false;
+  }
+  function payBox(o) {
+    var b = '<div class="box"><div class="box-h">Payment ' + payBadge(o) + '</div><div class="box-b">';
+    if (paid(o)) b += '<p class="small">Paid online with Razorpay' + (o.rzpPayment ? ' · payment ID <code>' + esc(o.rzpPayment) + '</code>' : '') + '. Do not collect cash.</p>';
+    else if (o.status === 'Awaiting payment') b += '<p class="small">Payment not confirmed yet. If the customer says they paid, check with Razorpay.</p><button class="btn" data-act="pay_check">Check payment</button>';
+    else b += '<p class="small">Cash on delivery — the courier collects ' + money(o.total) + '.</p>';
+    return b + '</div></div>';
+  }
+  function shipBox(o) {
+    if (!state.shiprocket && !o.awb) return '';
+    var b = '<div class="box"><div class="box-h">Shipping (Shiprocket)</div><div class="box-b">';
+    if (o.awb) {
+      b += '<div class="kv"><span>Courier</span><span>' + esc(o.courier || '—') + '</span></div><div class="kv"><span>AWB</span><span><code>' + esc(o.awb) + '</code></span></div>' +
+        '<div class="kv"><span>Tracking</span><span>' + esc(o.tracking || '—') + '</span></div><div class="ship-actions">' +
+        (/^https:\/\//.test(o.label || '') ? '<a class="btn btn-dark" target="_blank" rel="noopener" href="' + esc(o.label) + '">Download label</a>' : '') +
+        '<a class="btn" target="_blank" rel="noopener" href="https://shiprocket.co/tracking/' + encodeURIComponent(o.awb) + '">Open tracking</a>' +
+        '<button class="btn" data-act="track_ship">Update tracking</button></div>';
+    } else if (o.status === 'Awaiting payment' || o.status === 'Cancelled') {
+      b += '<p class="small">' + (o.status === 'Cancelled' ? 'Cancelled orders are not shipped.' : 'Ship after the payment is confirmed.') + '</p>';
+    } else {
+      b += '<p class="small">Books a ' + (paid(o) ? 'prepaid' : 'cash-on-delivery') + ' shipment, assigns a courier, schedules pickup and makes the shipping label.</p>' +
+        '<button class="btn btn-primary btn-block" data-act="ship">Create Shiprocket shipment</button>';
+    }
+    return b + '</div></div>';
+  }
+  function runAction(act, btn) {
+    var o = findOrder(state.openId);
+    if (!o) return;
+    if (act === 'ship' && !confirm('Create a Shiprocket shipment for ' + o.id + '?\nThis books a courier pickup' + (paid(o) ? '' : ' and asks the courier to collect ' + money(o.total) + ' in cash') + '.')) return;
+    var old = btn.textContent; btn.disabled = true; btn.textContent = act === 'ship' ? 'Booking courier…' : 'Checking…';
+    api(act, { id: o.id }).then(function (j) {
+      if (act === 'pay_check') toast(j.paid ? 'Payment found ✓ — order moved to New' : 'No successful payment yet');
+      if (act === 'ship') { toast('Shipment created · AWB ' + j.awb); if (/^https:\/\//.test(j.label || '')) window.open(j.label, '_blank', 'noopener'); }
+      if (act === 'track_ship') toast('Tracking: ' + (j.tracking || 'no update yet'));
+      load(true);
+    }).catch(function (err) { toast(err.message); btn.disabled = false; btn.textContent = old; });
   }
   function closeDrawer() { $('#drawer').hidden = true; state.openId = null; }
 
@@ -227,15 +291,16 @@
     $('#slip').innerHTML = '<h1>Trendulum — Packing slip</h1><p><b>Order ' + esc(o.id) + '</b> · ' + esc(fmtDate(o.date)) + '</p>' +
       '<div class="to"><b>DELIVER TO</b>\n' + esc(c.name) + '\n' + esc(c.address) + (c.landmark ? '\n' + esc(c.landmark) : '') + '\n' + esc(c.city) + ', ' + esc(c.state) + ' – ' + esc(c.pincode) + '\nPhone: ' + esc(c.phone) + '</div>' +
       '<table><tr><th>Item</th><th>Size</th><th>Qty</th></tr>' + o.items.map(function (i) { return '<tr><td>' + esc(i.name) + '</td><td>' + esc(i.size) + '</td><td>' + esc(i.qty) + '</td></tr>'; }).join('') + '</table>' +
-      '<p class="big">CASH ON DELIVERY: COLLECT ' + money(o.total) + '</p><p>Thank you for shopping with Trendulum!</p>';
+      (o.awb ? '<p><b>' + esc(o.courier || 'Courier') + ' · AWB ' + esc(o.awb) + '</b></p>' : '') +
+      '<p class="big">' + (paid(o) ? 'PREPAID — DO NOT COLLECT CASH' : 'CASH ON DELIVERY: COLLECT ' + money(o.total)) + '</p><p>Thank you for shopping with Trendulum!</p>';
     window.print();
   }
   function exportCsv() {
-    var rows = [['Order ID', 'Date', 'Status', 'Name', 'Phone', 'Email', 'Address', 'Landmark', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Discount', 'Delivery', 'COD fee', 'Total', 'Note']];
+    var rows = [['Order ID', 'Date', 'Status', 'Name', 'Phone', 'Email', 'Address', 'Landmark', 'City', 'State', 'Pincode', 'Items', 'Subtotal', 'Discount', 'Delivery', 'COD fee', 'Total', 'Payment', 'Razorpay payment', 'Courier', 'AWB', 'Note']];
     filtered().forEach(function (o) {
       var c = o.customer || {};
       rows.push([o.id, fmtDate(o.date), o.status, c.name, c.phone, c.email, c.address, c.landmark, c.city, c.state, c.pincode,
-        (o.items || []).map(function (i) { return i.name + ' (' + i.size + ') x' + i.qty; }).join('; '), o.sub, o.disc, o.ship, o.fee, o.total, o.note]);
+        (o.items || []).map(function (i) { return i.name + ' (' + i.size + ') x' + i.qty; }).join('; '), o.sub, o.disc, o.ship, o.fee, o.total, paid(o) ? 'Paid online' : o.status === 'Awaiting payment' ? 'Unpaid' : 'COD', o.rzpPayment, o.courier, o.awb, o.note]);
     });
     var csv = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     var a = document.createElement('a');
@@ -249,8 +314,9 @@
   var toastT;
   function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2800); }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab],[data-open],[data-close],[data-status],[data-copy],#saveNote,#printSlip');
+    var t = e.target.closest('[data-tab],[data-open],[data-close],[data-status],[data-copy],[data-act],#saveNote,#printSlip');
     if (!t) return;
+    if (t.dataset.act) { runAction(t.dataset.act, t); return; }
     if (t.dataset.tab) { state.tab = t.dataset.tab; render(); }
     else if (t.dataset.open) openOrder(t.dataset.open);
     else if (t.hasAttribute('data-close')) closeDrawer();

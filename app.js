@@ -22,6 +22,11 @@
   function off(p) { return p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0; }
   function oneSize(p) { return p.sizes.length === 1; }
   var WA = !!S.whatsapp;  // WhatsApp features switch on only when a number is set in config.js
+  var PAY = S.payments || { cod: true };
+  var ONLINE = !!(S.orderEndpoint && PAY.online);   // final check with the backend happens at checkout
+  var COD = PAY.cod !== false || !ONLINE;
+  var payMethod = ONLINE ? 'online' : 'cod';
+  var serverInfo = null;
   function randCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 4; i++) s += a.charAt(Math.floor(Math.random() * a.length)); return s; }
   function backend(action, data) {
     return fetch(S.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action }, data || {})), redirect: 'follow' })
@@ -58,6 +63,7 @@
     phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
     mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg>',
     pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+    card: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="M2 10h20M6 15h4"/></svg>',
     wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .9c-.3 1.3-1.3 2-2.5 1.8A7 7 0 0 1 8 9.5c-.2-1.2.5-2.2 1.8-2.5l.9 2-1.2 1"/></svg>'
   };
   var flame = '<img src="assets/flame.png" alt="" width="10" height="13">';
@@ -70,7 +76,7 @@
     if (c && sub >= (c.minOrder || 0)) { disc = Math.round(sub * c.percent / 100); couponOk = true; }
     var after = sub - disc;
     var ship = count === 0 ? 0 : (after >= S.freeShippingAbove ? 0 : S.shippingFee);
-    var fee = count ? (S.codFee || 0) : 0;
+    var fee = count && payMethod === 'cod' ? (S.codFee || 0) : 0;
     return { sub: sub, mrp: mrp, count: count, disc: disc, couponOk: couponOk, ship: ship, fee: fee, total: after + ship + fee, savings: (mrp - sub) + disc };
   }
   function updateCounts(bump) {
@@ -131,7 +137,7 @@
   }
   function promise() {
     return '<section class="promise" aria-label="Our promise">' +
-      '<div>' + I.cash + '<h3>Cash on delivery</h3><p>Pay in cash when your order reaches your door. No online payment needed.</p></div>' +
+      (ONLINE ? '<div>' + I.cash + '<h3>Pay your way</h3><p>UPI, cards or netbanking via Razorpay — or cash when your order reaches your door.</p></div>' : '<div>' + I.cash + '<h3>Cash on delivery</h3><p>Pay in cash when your order reaches your door. No online payment needed.</p></div>') +
       (WA ? '<div>' + I.wa + '<h3>Confirmed on WhatsApp</h3><p>Every order is confirmed personally by our team on WhatsApp.</p></div>'
           : '<div>' + I.phone + '<h3>Confirmed by our team</h3><p>We check every order with you before it ships.</p></div>') +
       '<div>' + I.ret + '<h3>' + S.returnDays + '-day easy returns</h3><p>Not right? Return or exchange within ' + S.returnDays + ' days of delivery.</p></div>' +
@@ -191,7 +197,7 @@
 
       '<section class="section">' + bar('New arrivals', '#/shop?sort=new', 'View all', false, 'Just landed — be the first to wear them.') + grid(fresh) + '</section>' +
 
-      '<section class="section" id="how" style="scroll-margin-top:90px">' + bar('Order in 3 easy steps', null, null, false, 'No account. No online payment. No fuss.') + '<div class="steps">' +
+      '<section class="section" id="how" style="scroll-margin-top:90px">' + bar('Order in 3 easy steps', null, null, false, ONLINE ? 'No account. Pay online or cash on delivery. No fuss.' : 'No account. No online payment. No fuss.') + '<div class="steps">' +
       '<div class="step"><span class="num">1</span><div><h3>Pick your style</h3><p>Browse bags, watches or shoes and pick your favourite.</p></div></div>' +
       '<div class="step"><span class="num">2</span><div><h3>Place your order</h3><p>Add your address. That\'s it — no card or payment needed.</p></div></div>' +
       (WA ? '<div class="step"><span class="num">3</span><div><h3>Confirm on WhatsApp</h3><p>Tap Send in WhatsApp. Pay cash when your parcel arrives.</p></div></div>'
@@ -309,7 +315,16 @@
       var v = $('#pin').value.trim(), out = $('#pinResult');
       if (/^[1-9][0-9]{5}$/.test(v)) {
         customer.pincode = v; store.set('customer', customer);
-        out.innerHTML = '<span style="color:var(--green);font-weight:600">✓ Delivery to ' + v + ' by ' + deliveryRange() + '.</span> Cash on delivery available.';
+        var local = function () { out.innerHTML = '<span style="color:var(--green);font-weight:600">✓ Delivery to ' + v + ' by ' + deliveryRange() + '.</span> Cash on delivery available.'; };
+        if (!S.orderEndpoint) return local();
+        out.innerHTML = '<span class="muted">Checking couriers for ' + v + '…</span>';
+        backend('serviceability', { pincode: v, cod: true }).then(function (j) {
+          if (!j || !j.ok) return local();
+          if (!j.available) { out.innerHTML = '<span style="color:var(--red);font-weight:600">Sorry, couriers don\'t deliver to ' + v + ' yet.</span> Message us and we\'ll try to help.'; return; }
+          var d = new Date(); d.setDate(d.getDate() + (j.days || 5) + 1);
+          out.innerHTML = '<span style="color:var(--green);font-weight:600">✓ Delivers to ' + v + ' by about ' + d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) + '.</span> ' +
+            (j.cod ? 'Cash on delivery available.' : 'Pay online for this pincode (cash on delivery not available).');
+        }).catch(local);
       } else out.innerHTML = '<span style="color:var(--red);font-weight:600">Please enter a valid 6-digit pincode.</span>';
     });
   }
@@ -329,7 +344,7 @@
       (t.disc ? '<div class="row"><span>Coupon ' + esc(coupon) + '</span><span class="good">−' + money(t.disc) + '</span></div>' : '') +
       '<div class="row"><span>Delivery</span><span class="' + (t.ship ? '' : 'good') + '">' + (t.ship ? money(t.ship) : 'Free') + '</span></div>' +
       (t.fee ? '<div class="row"><span>Cash on delivery fee</span><span>' + money(t.fee) + '</span></div>' : '') +
-      '<div class="row total"><span>Total (pay on delivery)</span><span>' + money(t.total) + '</span></div>';
+      '<div class="row total"><span>Total' + (payMethod === 'cod' && location.hash.indexOf('checkout') >= 0 ? ' (pay on delivery)' : '') + '</span><span>' + money(t.total) + '</span></div>';
   }
   function cartInner(t) {
     if (!cart.length) return emptyState('Your bag is empty. Let\'s find something trending!');
@@ -350,7 +365,7 @@
       '<p class="coupon-msg ' + (coupon ? (t.couponOk ? 'ok' : 'bad') : '') + '" id="couponMsg">' + (coupon ? (t.couponOk ? '✓ ' + esc(c.label) : 'Add ' + money(c.minOrder - t.sub) + ' more to use ' + esc(coupon)) + ' <button class="link-btn" data-act="uncoupon">Remove</button>' : 'Try <b>WELCOME10</b> for 10% off') + '</p>' +
       '<a class="btn btn-dark btn-lg btn-block" href="#/checkout">Checkout · ' + money(t.total) + '</a>' +
       '<a class="btn btn-outline btn-block" href="#/shop">Keep shopping</a>' +
-      '<p class="secure-note">' + I.cash + 'Cash on delivery · No online payment needed</p></aside></div>';
+      '<p class="secure-note">' + (ONLINE ? I.lock + 'Pay online securely or cash on delivery' : I.cash + 'Cash on delivery · No online payment needed') + '</p></aside></div>';
   }
   function refreshCart() { var w = $('#cartWrap'); if (w) { w.innerHTML = cartInner(totals()); bindCoupon(); } }
   function bindCoupon() {
@@ -379,7 +394,7 @@
   function pageCheckout() {
     if (!cart.length) { location.hash = '#/cart'; return null; }
     var t = totals();
-    var html = head('Checkout', [['Bag', '#/cart'], ['Checkout']], '<p class="muted" style="margin:0">No account and no online payment. It takes about a minute.</p>') +
+    var html = head('Checkout', [['Bag', '#/cart'], ['Checkout']], '<p class="muted" style="margin:0">' + (ONLINE ? 'No account needed. Pay online or cash on delivery. ' : 'No account and no online payment. ') + 'It takes about a minute.</p>') +
       '<form class="checkout-layout" id="checkoutForm" novalidate><div class="checkout-forms">' +
       '<section class="panel"><h2><span class="n">1</span>Your details</h2><div class="form-grid">' +
       field('name', 'Full name', { req: true, ac: 'name', full: true }) +
@@ -393,16 +408,19 @@
       field('city', 'City / Town', { req: true, ac: 'address-level2' }) +
       field('state', 'State', { req: true, select: STATES, full: true, ac: 'address-level1', err: 'Please choose your state.' }) +
       '</div></section>' +
-      '<section class="panel"><h2><span class="n">3</span>Payment & confirmation</h2>' +
-      '<div class="cod-card">' + I.cash + '<div><strong>Cash on delivery</strong><span>Pay ' + money(t.total) + ' in cash when your order arrives' + (S.codFee ? ' (includes ' + money(S.codFee) + ' COD fee)' : '') + '. No card or online payment needed.</span></div></div>' +
-      (WA ? '<div class="wa-note">' + I.wa + '<div><b>Confirm on WhatsApp.</b> After you place the order, WhatsApp opens with your order details. Just tap <b>Send</b> — our team confirms it and dispatches your parcel.</div></div>' : '') +
+      '<section class="panel"><h2><span class="n">3</span>Payment' + (ONLINE ? '' : ' & confirmation') + '</h2>' +
+      (ONLINE ? '<div class="pay-options" id="payOptions" role="radiogroup" aria-label="Payment method">' +
+        '<label class="pay-opt" id="payOnlineOpt"><input type="radio" name="pay" value="online"' + (payMethod === 'online' ? ' checked' : '') + '>' + I.card + '<div><strong>Pay online</strong><span>UPI, cards, netbanking or wallets — secured by Razorpay.</span><em class="pay-logos">UPI · Visa · Mastercard · RuPay</em></div></label>' +
+        (COD ? '<label class="pay-opt"><input type="radio" name="pay" value="cod"' + (payMethod === 'cod' ? ' checked' : '') + '>' + I.cash + '<div><strong>Cash on delivery</strong><span>Pay in cash when your order arrives' + (S.codFee ? ' (+' + money(S.codFee) + ' COD fee)' : '') + '.</span></div></label>' : '') +
+        '</div><p class="hint" id="payUnavailable" hidden>Online payment is not available right now — please choose cash on delivery.</p>'
+      : '<div class="cod-card">' + I.cash + '<div><strong>Cash on delivery</strong><span>Pay ' + money(t.total) + ' in cash when your order arrives' + (S.codFee ? ' (includes ' + money(S.codFee) + ' COD fee)' : '') + '. No card or online payment needed.</span></div></div>') +
+      (WA ? '<div class="wa-note" id="waNote"' + (payMethod === 'online' ? ' hidden' : '') + '>' + I.wa + '<div><b>Confirm on WhatsApp.</b> After you place the order, WhatsApp opens with your order details. Just tap <b>Send</b> — our team confirms it and dispatches your parcel.</div></div>' : '') +
       '</section></div>' +
       '<aside class="summary" aria-label="Order summary"><h2>Your order</h2><div class="mini-lines">' + cart.map(function (l) {
         var p = byId(l.id);
         return '<div class="mini"><img src="' + img(p.img, 120) + '" alt=""><div><b>' + esc(p.name) + '</b>' + esc(l.size) + ' × ' + l.qty + '</div><span>' + money(p.price * l.qty) + '</span></div>';
-      }).join('') + '</div>' + summaryRows(t) +
-      (WA ? '<button class="btn btn-wa btn-lg btn-block" type="submit" id="placeBtn">' + I.wa + 'Place order & confirm on WhatsApp</button>'
-          : '<button class="btn btn-dark btn-lg btn-block" type="submit" id="placeBtn">Place order · Cash on delivery</button>') +
+      }).join('') + '</div><div id="sumRows">' + summaryRows(t) + '</div>' +
+      '<button class="btn btn-lg btn-block" type="submit" id="placeBtn"></button>' +
       '<p class="secure-note">' + I.lock + 'Your details are only used to deliver your order</p>' +
       '<p class="muted" style="font-size:12px;margin:0;text-align:center">By placing the order you agree to our <a href="#/page/terms">terms</a>.</p></aside></form>';
     return { title: 'Checkout – ' + S.name, html: html, after: bindCheckout };
@@ -425,6 +443,27 @@
       return ok;
     }
     Object.keys(rules).forEach(function (n) { form.elements[n].addEventListener('blur', function () { if (this.value) check(n); }); });
+    var btn = $('#placeBtn');
+    function paint() {
+      var t = totals();
+      $('#sumRows').innerHTML = summaryRows(t);
+      if (payMethod === 'online') { btn.className = 'btn btn-dark btn-lg btn-block'; btn.innerHTML = I.lock + 'Pay ' + money(t.total) + ' securely'; }
+      else if (WA) { btn.className = 'btn btn-wa btn-lg btn-block'; btn.innerHTML = I.wa + 'Place order & confirm on WhatsApp'; }
+      else { btn.className = 'btn btn-dark btn-lg btn-block'; btn.innerHTML = 'Place order · Cash on delivery'; }
+      var wn = $('#waNote'); if (wn) wn.hidden = payMethod === 'online';
+    }
+    function setMethod(m) { payMethod = m; $$('input[name="pay"]').forEach(function (r) { r.checked = r.value === m; }); paint(); }
+    $$('input[name="pay"]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) setMethod(r.value); }); });
+    paint();
+    if (ONLINE) {
+      // Ask the order backend whether Razorpay keys are set up; hide online payment if not.
+      var info = serverInfo ? Promise.resolve(serverInfo) : backend('info').then(function (j) { serverInfo = j; return j; });
+      info.then(function (j) { if (!j || !j.razorpay) throw 0; }).catch(function () {
+        var o = $('#payOnlineOpt'); if (!o) return;
+        o.classList.add('disabled'); o.querySelector('input').disabled = true; $('#payUnavailable').hidden = false;
+        if (COD) setMethod('cod'); else btn.disabled = true;
+      });
+    }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var bad = Object.keys(rules).filter(function (n) { return !check(n); });
@@ -433,14 +472,17 @@
       ['name', 'phone', 'email', 'address', 'landmark', 'pincode', 'city', 'state'].forEach(function (n) { data[n] = form.elements[n].value.trim(); });
       data.phone = data.phone.replace(/\D/g, '').slice(-10);
       customer = data; store.set('customer', customer);
+      if (busy) return;
       var t = totals(), now = new Date();
+      var sig = JSON.stringify([cart, coupon, data]);
       var order = {
-        id: 'TR' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + randCode(),
+        id: pendingPay && pendingPay.sig === sig ? pendingPay.id : 'TR' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + randCode(),
         date: now.toISOString(),
         items: cart.map(function (l) { var p = byId(l.id); return { id: p.id, name: p.name, size: l.size, qty: l.qty, price: p.price, img: p.img }; }),
         sub: t.sub, disc: t.disc, coupon: t.disc ? coupon : '', ship: t.ship, fee: t.fee, total: t.total,
-        pay: 'cod', customer: data, status: 'Placed', waSent: false
+        pay: payMethod, customer: data, status: 'Placed', waSent: false
       };
+      if (payMethod === 'online') return payOnline(order, sig);
       orders.unshift(order); saveOrders();
       cart = []; coupon = ''; saveCart(); store.set('coupon', '');
       syncOrder(order);
@@ -451,6 +493,48 @@
       }
       location.hash = '#/order/' + order.id;
     });
+  }
+  var busy = false, pendingPay = null;
+  function loadRazorpay() {
+    if (window.Razorpay) return Promise.resolve();
+    return new Promise(function (ok, fail) {
+      var s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      s.onload = ok; s.onerror = function () { fail(new Error('Could not load the payment page. Check your internet and try again.')); };
+      document.head.appendChild(s);
+    });
+  }
+  function payOnline(order, sig) {
+    var btn = $('#placeBtn'), label = btn.innerHTML;
+    function reset(msg) { busy = false; btn.disabled = false; btn.innerHTML = label; if (msg) toast(msg); }
+    busy = true; btn.disabled = true; btn.textContent = 'Opening secure payment…';
+    pendingPay = { id: order.id, sig: sig };
+    var payload = { id: order.id, coupon: order.coupon, customer: order.customer, items: order.items.map(function (i) { return { id: i.id, size: i.size, qty: i.qty }; }) };
+    Promise.all([backend('pay_start', { order: payload }), loadRazorpay()]).then(function (res) {
+      var j = res[0];
+      if (!j || !j.ok) throw new Error((j && j.error) || 'Could not start the payment. Please try again.');
+      order.total = j.total; order.fee = 0;
+      var rzp = new window.Razorpay({
+        key: j.keyId, order_id: j.rzpOrderId, amount: j.amount, currency: 'INR',
+        name: S.name, description: 'Order ' + order.id, image: new URL('assets/flame.png', location.href).href,
+        prefill: { name: order.customer.name, contact: '+91' + order.customer.phone, email: order.customer.email || '' },
+        notes: { order_id: order.id }, theme: { color: '#FF7F00' },
+        modal: { ondismiss: function () { reset('Payment not completed. Your bag is saved — try again or choose cash on delivery.'); } },
+        handler: function (r) {
+          btn.textContent = 'Confirming payment…';
+          var done = function (verified) {
+            order.status = verified ? 'Paid' : 'Payment received'; order.paid = true; order.synced = true; order.paymentId = r.razorpay_payment_id;
+            orders.unshift(order); saveOrders();
+            cart = []; coupon = ''; saveCart(); store.set('coupon', ''); pendingPay = null; busy = false;
+            location.hash = '#/order/' + order.id;
+          };
+          backend('pay_verify', { id: order.id, razorpay_order_id: r.razorpay_order_id, razorpay_payment_id: r.razorpay_payment_id, razorpay_signature: r.razorpay_signature })
+            .then(function (v) { done(!!(v && v.ok)); }).catch(function () { done(false); });
+        }
+      });
+      rzp.on('payment.failed', function (r) { toast('Payment failed: ' + ((r.error && r.error.description) || 'please try another method')); });
+      rzp.open();
+      btn.textContent = 'Complete payment in the window…';
+    }).catch(function (err) { reset(err && err.message ? err.message : 'Could not start the payment. Please try again.'); });
   }
   function orderText(o) {
     var c = o.customer;
@@ -464,8 +548,8 @@
   function markSent(id) { orders.forEach(function (o) { if (o.id === id) { o.waSent = true; o.status = 'Sent on WhatsApp'; } }); saveOrders(); }
   function syncOrder(o) {
     // Sends the order to your Google Sheet (admin panel). Unsent orders are retried on the next visit.
-    if (!S.orderEndpoint || o.synced) return Promise.resolve();
-    var payload = { id: o.id, items: o.items.map(function (i) { return { name: i.name, size: i.size, qty: i.qty, price: i.price }; }),
+    if (!S.orderEndpoint || o.synced || o.pay === 'online') return Promise.resolve();
+    var payload = { id: o.id, items: o.items.map(function (i) { return { id: i.id, name: i.name, size: i.size, qty: i.qty, price: i.price }; }),
       sub: o.sub, disc: o.disc, coupon: o.coupon, ship: o.ship, fee: o.fee, total: o.total, customer: o.customer };
     return backend('create', { order: payload }).then(function (j) {
       if (j && j.ok) { o.synced = true; saveOrders(); }
@@ -481,15 +565,18 @@
     var html = '<div class="done-box"><span class="tick">' + I.check + '</span><p class="micro" style="margin:0">Order placed</p><h1 class="h1 no-dot" style="font-size:clamp(26px,3.4vw,42px)">Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h1>' +
       '<span class="order-id">ORDER ID: ' + esc(o.id) + '</span>' +
       '<div class="step-list">' +
-      '<div class="ok"><b class="k">✓</b><span>Your order is saved.</span></div>' +
+      (o.pay === 'online' ? '<div class="ok"><b class="k">✓</b><span><b>Payment of ' + money(o.total) + ' received.</b> ' + (o.status === 'Paid' ? 'Your order is confirmed.' : 'We\'re confirming it with the bank — no need to pay again.') + '</span></div>' +
+        '<div><b class="k">2</b><span>We pack your order and hand it to the courier. Tracking appears in <a href="#/orders">My orders</a>.</span></div>' +
+        '<div><b class="k">3</b><span>Delivery by <b>' + deliveryRange() + '</b>. Nothing to pay at the door.</span></div></div>' : '') +
+      (o.pay === 'online' ? '' : '<div class="ok"><b class="k">✓</b><span>Your order is saved.</span></div>' +
       (WA ? '<div class="' + (o.waSent ? 'ok' : '') + '"><b class="k">' + (o.waSent ? '✓' : '2') + '</b><span><b>Send it to us on WhatsApp</b> so we can confirm it. ' + (o.waSent ? 'If you haven\'t tapped Send yet, use the button below.' : 'Tap the green button below, then tap Send.') + '</span></div>'
           : '<div><b class="k">2</b><span>Our team will contact you on <b>' + esc(o.customer.phone) + '</b> to confirm your order.</span></div>') +
-      '<div><b class="k">3</b><span>Once confirmed, we deliver by <b>' + deliveryRange() + '</b>. Pay <b>' + money(o.total) + '</b> in cash at delivery.</span></div></div>' +
-      (WA ? '<a class="btn btn-wa btn-lg btn-block" target="_blank" rel="noopener" data-act="wa-order" data-id="' + esc(o.id) + '" href="' + waLink(orderText(o)) + '">' + I.wa + (o.waSent ? 'Open WhatsApp again' : 'Confirm order on WhatsApp') + '</a>' : '') +
+      '<div><b class="k">3</b><span>Once confirmed, we deliver by <b>' + deliveryRange() + '</b>. Pay <b>' + money(o.total) + '</b> in cash at delivery.</span></div></div>') +
+      (WA && o.pay !== 'online' ? '<a class="btn btn-wa btn-lg btn-block" target="_blank" rel="noopener" data-act="wa-order" data-id="' + esc(o.id) + '" href="' + waLink(orderText(o)) + '">' + I.wa + (o.waSent ? 'Open WhatsApp again' : 'Confirm order on WhatsApp') + '</a>' : '') +
       '<table class="done-table"><tbody>' + o.items.map(function (i) { return '<tr><td>' + esc(i.name) + ' <span class="muted">(' + esc(i.size) + ' × ' + i.qty + ')</span></td><td>' + money(i.price * i.qty) + '</td></tr>'; }).join('') +
       (o.disc ? '<tr><td>Coupon ' + esc(o.coupon) + '</td><td>−' + money(o.disc) + '</td></tr>' : '') +
       '<tr><td>Delivery</td><td>' + (o.ship ? money(o.ship) : 'Free') + '</td></tr>' + (o.fee ? '<tr><td>COD fee</td><td>' + money(o.fee) + '</td></tr>' : '') +
-      '<tr><td><b>Total — cash on delivery</b></td><td><b>' + money(o.total) + '</b></td></tr></tbody></table>' +
+      '<tr><td><b>Total — ' + (o.pay === 'online' ? 'paid online' : 'cash on delivery') + '</b></td><td><b>' + money(o.total) + '</b></td></tr></tbody></table>' +
       '<p class="muted" style="margin:0;font-size:14px;text-align:left;width:100%"><b>Delivering to:</b> ' + esc(o.customer.address + (o.customer.landmark ? ', ' + o.customer.landmark : '') + ', ' + o.customer.city + ', ' + o.customer.state + ' – ' + o.customer.pincode) + '</p>' +
       '<div class="btn-row center"><a class="btn btn-dark" href="#/orders">My orders</a><a class="btn btn-outline" href="#/shop">Continue shopping</a></div></div>';
     return { title: 'Order placed – ' + S.name, html: html };
@@ -502,13 +589,15 @@
         var d = new Date(o.date);
         var steps = ['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
         var live = o.liveStatus === 'New' ? 'Placed' : o.liveStatus;
-        var at = live ? steps.indexOf(live) : (o.waSent || !WA ? 1 : 0);
+        if (live === 'Awaiting payment') live = '';
+        var at = live ? steps.indexOf(live) : (o.pay === 'online' || o.waSent || !WA ? 1 : 0);
         var label = live ? (live === 'Cancelled' ? 'Cancelled' : live) : esc(o.status);
-        return '<article class="order-card"><div class="order-top"><div><b>Order ' + esc(o.id) + '</b><div class="muted" style="font-size:13px">Placed ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + money(o.total) + ' · Cash on delivery</div></div><span class="status">' + label + '</span></div>' +
+        return '<article class="order-card"><div class="order-top"><div><b>Order ' + esc(o.id) + '</b><div class="muted" style="font-size:13px">Placed ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + money(o.total) + ' · ' + (o.pay === 'online' ? 'Paid online' : 'Cash on delivery') + '</div></div><span class="status">' + label + '</span></div>' +
           '<div class="thumbs">' + o.items.map(function (i) { return '<img src="' + img(i.img, 120) + '" alt="' + esc(i.name) + '">'; }).join('') + '</div>' +
           (live === 'Cancelled' ? '<p class="warn" style="margin:0">This order was cancelled. Contact us if you have questions.</p>'
-            : '<div class="track" aria-label="Order progress">' + (live ? steps : ['Placed', WA ? 'Sent on WhatsApp' : 'Confirmed', 'Shipped', 'Delivered']).map(function (s, k) { return '<div class="' + (k <= at ? 'on' : '') + '">' + s + '</div>'; }).join('') + '</div>') +
-          '<div class="btn-row"><a class="btn btn-outline" href="#/order/' + esc(o.id) + '">View details</a>' + (WA ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink('Hi Trendulum! I need an update on my order ' + o.id) + '">' + I.wa + 'Ask about this order</a>' : '<a class="btn btn-outline" href="#/page/contact">Get help</a>') + '</div></article>';
+            : '<div class="track" aria-label="Order progress">' + (live ? steps : ['Placed', o.pay === 'online' ? 'Paid' : WA ? 'Sent on WhatsApp' : 'Confirmed', 'Shipped', 'Delivered']).map(function (s, k) { return '<div class="' + (k <= at ? 'on' : '') + '">' + s + '</div>'; }).join('') + '</div>') +
+          (o.awb && live !== 'Cancelled' ? '<p class="ship-line">' + I.truck + '<span>' + esc(o.courier || 'Courier') + ' · AWB <b>' + esc(o.awb) + '</b>' + (o.tracking ? ' · ' + esc(o.tracking) : '') + '</span></p>' : '') +
+          '<div class="btn-row">' + (o.trackUrl && live !== 'Cancelled' ? '<a class="btn btn-dark" target="_blank" rel="noopener" href="' + esc(o.trackUrl) + '">' + I.truck + 'Track parcel</a>' : '') + '<a class="btn btn-outline" href="#/order/' + esc(o.id) + '">View details</a>' + (WA ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink('Hi Trendulum! I need an update on my order ' + o.id) + '">' + I.wa + 'Ask about this order</a>' : '<a class="btn btn-outline" href="#/page/contact">Get help</a>') + '</div></article>';
       }).join('') : emptyState('You haven\'t placed any orders on this device yet.')) + '</div>';
     return { title: 'My orders – ' + S.name, html: html, after: refreshLiveStatus };
   }
@@ -519,7 +608,7 @@
     if (!S.orderEndpoint || liveChecked || !orders.length) return;
     liveChecked = true;
     Promise.all(orders.slice(0, 10).map(function (o) {
-      return backend('track', { id: o.id, phone: o.customer.phone }).then(function (j) { if (j && j.ok && j.status) o.liveStatus = j.status; }).catch(function () { /* offline */ });
+      return backend('track', { id: o.id, phone: o.customer.phone }).then(function (j) { if (j && j.ok && j.status) { o.liveStatus = j.status; o.awb = j.awb || ''; o.courier = j.courier || ''; o.tracking = j.tracking || ''; o.trackUrl = /^https:\/\//.test(j.trackUrl || '') ? j.trackUrl : ''; } }).catch(function () { /* offline */ });
     })).then(function () { saveOrders(); if ((parseHash() || {}).parts && parseHash().parts[0] === 'orders') route(); setTimeout(function () { liveChecked = false; }, 30000); });
   }
 
@@ -545,7 +634,7 @@
     faq: ['FAQs', function () {
       var q = [
         ['Do I need an account to order?', 'No. Add items to your bag, enter your address and place the order. That\'s it.'],
-        ['How do I pay?', 'Cash on delivery only. You pay in cash when your order reaches you. No card or online payment is needed.'],
+        ['How do I pay?', ONLINE ? 'Two ways: pay online at checkout with UPI, cards, netbanking or wallets (secured by Razorpay — we never see your card details), or choose cash on delivery and pay when your order arrives.' : 'Cash on delivery only. You pay in cash when your order reaches you. No card or online payment is needed.'],
         WA ? ['Why do I confirm on WhatsApp?', 'After you place an order, WhatsApp opens with your order details. Tap Send and our team confirms it personally before dispatch. This keeps every cash-on-delivery order genuine.']
            : ['How is my order confirmed?', 'After you place an order, our team contacts you on your mobile number to confirm it before dispatch.'],
         ['How long does delivery take?', 'Orders are delivered in ' + S.deliveryDays + '. Delivery is free on orders above ' + money(S.freeShippingAbove) + ', otherwise ' + money(S.shippingFee) + '.'],

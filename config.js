@@ -15,6 +15,11 @@ window.STORE = {
   // Until this is set, orders are only saved in the customer's browser.
   orderEndpoint: '',
 
+  // How customers can pay. online = UPI / cards / netbanking through Razorpay.
+  // Online payment appears only after you add your Razorpay keys to the order
+  // backend (apps-script/Code.gs, see ADMIN-SETUP.md). Keys never go in this file.
+  payments: { online: true, cod: true },
+
   email: '[YOUR EMAIL]',
   address: '[YOUR BUSINESS ADDRESS]',
   supportHours: 'Mon–Sat, 10am–7pm',

@@ -166,3 +166,16 @@ textarea { width: 100%; min-height: 80px; border: 1px solid #B9AA97; padding: 10
   .slip .big { font-size: 18pt; font-weight: 700; }
   .slip .to { border: 2px solid #000; padding: 4mm; margin: 4mm 0; font-size: 13pt; white-space: pre-line; }
 }
+
+/* payments & shipping */
+.st-Awaiting { color: #6B5B00; background: #FFF4C2; }
+.pay-b { display: inline-block; margin-left: 8px; padding: 2px 7px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; border: 1px solid currentColor; vertical-align: middle; white-space: nowrap; }
+.c-total .pay-b { display: block; width: max-content; margin: 4px 0 0 auto; }
+.pay-b.paid { color: var(--green); background: var(--green-bg); }
+.pay-b.cod { color: #8A3D00; background: #FFF3E3; }
+.pay-b.unpaid { color: var(--red); background: var(--red-bg); }
+.box-b .small + .btn { margin-top: 10px; }
+.box-b code { font-size: 13px; background: #F4EEE4; padding: 1px 5px; word-break: break-all; }
+.ship-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ship-actions .btn { flex: 1 1 auto; }
+.ship-actions a.btn:not(.btn-dark) { color: var(--ink); }
