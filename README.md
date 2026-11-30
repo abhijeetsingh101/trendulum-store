@@ -1,16 +1,16 @@
 # Trendulum Store
 
-A complete, mobile-friendly online store for **clothes, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — no payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
+A complete, mobile-friendly online store for **bags, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — no payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
 ## What shoppers can do
-- Browse **30 products** with real photos across Clothes, Watches and Shoes
+- Browse **27 products** with real photos: 7 bags (your own photos in `assets/products/`), 10 watches and 10 shoes
 - **Search**, filter by category / type / price, and sort (popular, newest, price, discount)
 - Open a product, **zoom the photo**, pick a size (with size guide), choose quantity, check **delivery by pincode**
 - **Wishlist** (♥) and **bag** that are remembered on their device
 - **Coupons** (`WELCOME10`, `TREND20`), free-delivery progress bar, savings shown
 - **Checkout without an account**: name, mobile, address, state — with friendly error messages
 - **Cash on delivery** for every order (no online payment)
-- Optional WhatsApp mode: add a number in `config.js` and placing an order opens WhatsApp with the full order, plus chat buttons on every page
+- **WhatsApp ordering**: placing an order opens WhatsApp with the full order for the customer to send you, plus chat buttons on every page
 - Order confirmation page and a **My orders** page with live order status
 - **Admin panel** at `/admin.html`: see every order, call/WhatsApp customers, change status, notes, packing slips, Excel export — orders are stored in your own Google Sheet (see **ADMIN-SETUP.md**)
 - About, Contact, FAQs, Delivery & returns, Privacy and Terms pages
@@ -21,7 +21,7 @@ Open **`config.js`** and fill in:
 
 | Setting | What to put |
 |---|---|
-| `whatsapp` | *(Optional)* A WhatsApp number to switch on WhatsApp order confirmation and chat buttons. Country code + number, digits only. Leave `''` to keep WhatsApp off (current setting). |
+| `whatsapp` | *(Optional)* A WhatsApp number to switch on WhatsApp order confirmation and chat buttons. Country code + number, digits only. Leave `''` to turn WhatsApp off. Currently on. |
 | `orderEndpoint` | **Required to receive orders.** Your Google Apps Script web app link — see **ADMIN-SETUP.md**. Orders then go to your Google Sheet + admin panel, and you get an email for each. |
 | `email`, `address` | Your contact details shown on the site. |
 | `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |

@@ -160,13 +160,13 @@
     var trending = P.filter(function (p) { return p.badge === 'trending'; }).slice(0, 8);
     var fresh = sortList(P, 'new').slice(0, 4);
     var chip1 = byId('w5'), chip2 = byId('s4');
-    var fanItems = [byId('c6'), byId('w1'), byId('s8')];
+    var fanItems = [byId('b6'), byId('w1'), byId('s8')];
     function chip(cls, x) { return '<a class="chip-float ' + cls + '" href="#/product/' + x.id + '"><img src="' + img(x.img, 120) + '" alt=""><div><b>' + esc(x.name) + '</b><span>' + money(x.price) + '</span></div></a>'; }
     var html =
       '<section class="hero"><div class="hero-copy">' +
       '<span class="tag"><img src="assets/flame.png" alt="">Hot right now · new season drop</span>' +
       '<h1 class="display">find what\'s<br><span class="hl">trending</span><span style="color:var(--flame)">.</span></h1>' +
-      '<p>Clothes, watches and shoes that swing with the season. Order in a minute — pay cash when it reaches your door.</p>' +
+      '<p>Bags, watches and shoes that swing with the season. Order in a minute — pay cash when it reaches your door.</p>' +
       '<div class="btn-row"><a class="btn btn-dark btn-lg" href="#/shop">Start shopping</a><a class="btn btn-outline btn-lg" href="#/shop?sort=new">New arrivals</a></div>' +
       '<ul class="hero-points"><li>' + I.cash + 'Cash on delivery</li><li>' + (WA ? I.wa + 'Confirm on WhatsApp' : I.lock + 'No online payment') + '</li><li>' + I.ret + S.returnDays + '-day returns</li></ul></div>' +
       '<div class="hero-art"><div class="swing-arc" aria-hidden="true"></div>' +
@@ -192,7 +192,7 @@
       '<section class="section">' + bar('New arrivals', '#/shop?sort=new', 'View all', false, 'Just landed — be the first to wear them.') + grid(fresh) + '</section>' +
 
       '<section class="section" id="how" style="scroll-margin-top:90px">' + bar('Order in 3 easy steps', null, null, false, 'No account. No online payment. No fuss.') + '<div class="steps">' +
-      '<div class="step"><span class="num">1</span><div><h3>Pick your style</h3><p>Browse clothes, watches or shoes and choose your size.</p></div></div>' +
+      '<div class="step"><span class="num">1</span><div><h3>Pick your style</h3><p>Browse bags, watches or shoes and pick your favourite.</p></div></div>' +
       '<div class="step"><span class="num">2</span><div><h3>Place your order</h3><p>Add your address. That\'s it — no card or payment needed.</p></div></div>' +
       (WA ? '<div class="step"><span class="num">3</span><div><h3>Confirm on WhatsApp</h3><p>Tap Send in WhatsApp. Pay cash when your parcel arrives.</p></div></div>'
           : '<div class="step"><span class="num">3</span><div><h3>Pay on delivery</h3><p>We confirm your order and you pay cash when the parcel arrives.</p></div></div>') +
@@ -282,7 +282,7 @@
       '<p class="tax-note">Inclusive of all taxes · Cash on delivery available</p>' +
       '<p style="margin:0" class="muted">' + esc(p.desc) + '</p>' +
       '<p style="margin:0;font-size:14px"><b>Colour:</b> ' + esc(p.colour) + '</p>' +
-      '<div><p class="label"><span>' + (oneSize(p) ? 'Size' : 'Select size') + '</span>' + (p.cat !== 'watches' ? '<button class="link-btn" data-act="sizeguide" data-cat="' + p.cat + '">Size guide</button>' : '') + '</p>' +
+      '<div><p class="label"><span>' + (oneSize(p) ? 'Size' : 'Select size') + '</span>' + (p.cat === 'shoes' ? '<button class="link-btn" data-act="sizeguide" data-cat="' + p.cat + '">Size guide</button>' : '') + '</p>' +
       '<div class="sizes" role="group" aria-label="Sizes">' + p.sizes.map(function (z) { return '<button class="size-btn" data-act="size" data-size="' + esc(z) + '" aria-pressed="' + (pdp.size === z) + '">' + esc(z) + '</button>'; }).join('') + '</div>' +
       '<p class="warn" id="sizeWarn" role="alert" hidden>Please select a size first.</p></div>' +
       '<div><p class="label">Quantity</p><div class="qty"><button data-act="pqty" data-d="-1" aria-label="One less">−</button><output id="pqty" aria-live="polite">1</output><button data-act="pqty" data-d="1" aria-label="One more">+</button></div></div>' +
@@ -526,7 +526,7 @@
   /* ---------- Info pages ---------- */
   var PAGES = {
     about: ['About Trendulum', function () {
-      return '<p>Trendulum is an online store for people who love to look good without the hassle. We pick what\'s trending in <b>clothes, watches and shoes</b> and make it simple to buy — clear prices, cash on delivery, and a real person confirming every order.</p>' +
+      return '<p>Trendulum is an online store for people who love to look good without the hassle. We pick what\'s trending in <b>bags, watches and shoes</b> and make it simple to buy — clear prices, cash on delivery, and a real person confirming every order.</p>' +
         '<h2>Our name</h2><p>Trends swing like a pendulum — what\'s hot today comes back around tomorrow. Trendulum keeps you on the right side of the swing.</p>' +
         '<h2>Our promise</h2><ul><li>Hand-picked styles, checked before they ship</li><li>Cash on delivery on every order</li><li>Free delivery on orders above ' + money(S.freeShippingAbove) + '</li><li>' + S.returnDays + '-day easy returns and exchanges</li></ul>';
     }],
@@ -549,7 +549,7 @@
         WA ? ['Why do I confirm on WhatsApp?', 'After you place an order, WhatsApp opens with your order details. Tap Send and our team confirms it personally before dispatch. This keeps every cash-on-delivery order genuine.']
            : ['How is my order confirmed?', 'After you place an order, our team contacts you on your mobile number to confirm it before dispatch.'],
         ['How long does delivery take?', 'Orders are delivered in ' + S.deliveryDays + '. Delivery is free on orders above ' + money(S.freeShippingAbove) + ', otherwise ' + money(S.shippingFee) + '.'],
-        ['How do I find my size?', 'Open any clothing or shoe item and tap “Size guide”. If you\'re between sizes, we suggest one size up.'],
+        ['How do I find my size?', 'Open any shoe and tap “Size guide”. If you\'re between sizes, we suggest one size up. Bags and watches are one size.'],
         ['Can I return or exchange?', 'Yes, within ' + S.returnDays + ' days of delivery if the item is unused with tags on. ' + (WA ? 'Message us on WhatsApp' : 'Contact us') + ' with your order ID.'],
         ['How do I use a coupon?', 'Type the code in the “Coupon code” box in your bag and tap Apply. Try WELCOME10 for 10% off.'],
         ['Where can I see my orders?', 'Tap “Track my orders” at the bottom of any page. Orders placed on this device are listed there.']

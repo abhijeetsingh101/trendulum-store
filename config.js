@@ -4,11 +4,11 @@
    ========================================================= */
 window.STORE = {
   name: 'Trendulum',
-  tagline: 'Trending clothes, watches and shoes',
+  tagline: 'Trending bags, watches and shoes',
 
   // WhatsApp number that receives and confirms orders (country code + number,
   // digits only, e.g. '919876543210'). Leave '' to turn all WhatsApp buttons off.
-  whatsapp: '',
+  whatsapp: '918269398788',
 
   // ORDER DATABASE (admin panel): paste your Google Apps Script Web app link here,
   // e.g. 'https://script.google.com/macros/s/AKfy.../exec'. See ADMIN-SETUP.md.
@@ -33,7 +33,7 @@ window.STORE = {
   },
 
   // Scrolling black bar at the very top. Leave [] to hide it.
-  announcements: ['Cash on delivery across India', 'Free delivery above ₹999', 'Use code WELCOME10 for 10% off', '7-day easy returns'],
+  announcements: ['Cash on delivery across India', 'Free delivery above ₹999', 'Use code WELCOME10 for 10% off', 'Orders confirmed on WhatsApp'],
 
   // Scrolling black bar above the footer.
   promises: ['Cash on delivery available', 'Free delivery above ₹999', '7-day easy returns', 'Shipping across India']

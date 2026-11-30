@@ -42,12 +42,12 @@
       ['Karan Singh', '9871203456', 'Flat 9, Model Town', 'Behind Gurudwara', 'Ludhiana', 'Punjab', '141002']
     ];
     var carts = [
-      [['Biker Leather Jacket', 'L', 1, 5999], ['Essential White Tee', 'M', 2, 499]],
+      [['Safari Camo Print Backpack', 'One size', 1, 1899], ['Classic Silver Dial', 'One size', 1, 3999]],
       [['Minimal White', 'One size', 1, 2299]],
-      [['Horsebit Tan Loafers', 'UK 8', 1, 3499], ['Classic Black Tee', 'L', 1, 549]],
+      [['Horsebit Tan Loafers', 'UK 8', 1, 3499], ['Skybags Pink Floral Backpack', 'One size', 1, 1699]],
       [['Ocean Blue Mesh', 'One size', 1, 3799]],
       [['Suede Chelsea Boots', 'UK 6', 1, 4299]],
-      [['Oxford Button-Down Shirt', 'XL', 2, 1299]]
+      [['Skybags Olive Green Backpack', 'One size', 2, 1999]]
     ];
     var sts = ['New', 'New', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
     return people.map(function (p, i) {
