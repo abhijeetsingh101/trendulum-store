@@ -72,7 +72,7 @@ Place a test order on the store — it appears in the admin panel and you get an
    (see https://razorpay.com/docs/payments/payments/test-card-details/). The order appears in the admin panel marked **Paid online**.
 6. Make sure **Account & Settings → Payment capture** is set to **Automatic** (the default), so payments settle to your bank by themselves.
 7. **Go live:** once KYC is approved, switch the dashboard to **Live mode**, generate live keys (`rzp_live_…`), replace the two Script properties with them,
-   the script, run **setup**, and deploy a new version. Also add your website under **Account & Settings → Website and app details** if Razorpay asks.
+   run **testRazorpay** again, and deploy a new version. Also add your website under **Account & Settings → Website and app details** if Razorpay asks.
 
 How it works for customers: at checkout they pick **Pay online** or **Cash on delivery**. Online payment opens Razorpay's
 secure window; the amount is calculated on your server from your website's prices (customers can't change it). Paid orders
