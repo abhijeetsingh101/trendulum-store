@@ -68,6 +68,7 @@ function setup() {
   });
   if (!props.getProperty('ADMIN_HASH')) throw new Error('Please set ADMIN_PASSWORD in SETTINGS at the top, then run setup again.');
   props.deleteProperty('SR_TOKEN');
+  CacheService.getScriptCache().remove('sr_login_failed');
   Logger.log('Setup done. Razorpay: ' + (setting_('RAZORPAY_KEY_ID') ? 'on' : 'off') + ', Shiprocket: ' + (setting_('SHIPROCKET_EMAIL') ? 'on' : 'off') +
     '. Now Deploy → New deployment (or Manage deployments → New version).');
 }
@@ -269,9 +270,16 @@ function srToken_() {
   if (saved) { var s = JSON.parse(saved); if (s.exp > Date.now()) return s.t; }
   var email = setting_('SHIPROCKET_EMAIL'), pass = setting_('SHIPROCKET_PASSWORD');
   if (!email || !pass) throw new Error('Shiprocket is not set up yet');
+  // After a failed login, wait 30 minutes before trying again (Shiprocket blocks users after repeated failures).
+  var cache = CacheService.getScriptCache(), failed = cache.get('sr_login_failed');
+  if (failed) throw new Error('Shiprocket login failed: ' + failed + ' (paused for 30 minutes — run setup after fixing it to retry now)');
   var r = UrlFetchApp.fetch('https://apiv2.shiprocket.in/v1/external/auth/login', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ email: email, password: pass }) });
   var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) { /* ignore */ }
-  if (!j.token) throw new Error('Shiprocket login failed — check the API user email and password');
+  if (!j.token) {
+    var why = String(j.message || ('HTTP ' + r.getResponseCode())).slice(0, 120);
+    cache.put('sr_login_failed', why, 1800);
+    throw new Error('Shiprocket login failed: ' + why);
+  }
   props.setProperty('SR_TOKEN', JSON.stringify({ t: j.token, exp: Date.now() + 8 * 24 * 3600e3 }));  // token lasts 10 days
   return j.token;
 }
