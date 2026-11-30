@@ -1,6 +1,6 @@
 # Trendulum Store
 
-A complete, mobile-friendly online store for **clothes, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — every order is confirmed on **WhatsApp**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
+A complete, mobile-friendly online store for **clothes, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — no payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
 ## What shoppers can do
 - Browse **30 products** with real photos across Clothes, Watches and Shoes
@@ -10,8 +10,7 @@ A complete, mobile-friendly online store for **clothes, watches and shoes** with
 - **Coupons** (`WELCOME10`, `TREND20`), free-delivery progress bar, savings shown
 - **Checkout without an account**: name, mobile, address, state — with friendly error messages
 - **Cash on delivery** for every order (no online payment)
-- **Place order → WhatsApp opens** with the full order (items, total, address); the customer taps Send and you confirm
-- "Ask about this on WhatsApp" on every product, plus a floating WhatsApp chat button
+- Optional WhatsApp mode: add a number in `config.js` and placing an order opens WhatsApp with the full order, plus chat buttons on every page
 - Order confirmation page and a **My orders** page
 - About, Contact, FAQs, Delivery & returns, Privacy and Terms pages
 - Phone-friendly bottom menu (Home · Shop · Wishlist · Bag)
@@ -21,13 +20,13 @@ Open **`config.js`** and fill in:
 
 | Setting | What to put |
 |---|---|
-| `whatsapp` | WhatsApp number that receives orders. Country code + number, digits only. Used only inside the WhatsApp buttons, never shown as text. |
+| `whatsapp` | *(Optional)* A WhatsApp number to switch on WhatsApp order confirmation and chat buttons. Country code + number, digits only. Leave `''` to keep WhatsApp off (current setting). |
 | `orderEndpoint` | *(Recommended)* A free [Formspree](https://formspree.io) form link. Every order is then **emailed to you automatically**. |
 | `email`, `address` | Your contact details shown on the site. |
 | `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |
 | `coupons` | Your discount codes. |
 
-> Orders reach you when the customer taps **Send** in WhatsApp. For a backup copy of every order by email, also set `orderEndpoint`.
+> ⚠️ **Important:** with WhatsApp off, orders are only saved in the shopper's browser. Set `orderEndpoint` (free Formspree form) so every order is **emailed to you** — otherwise you won't receive orders.
 
 ## Products
 Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, description and photo.

@@ -6,9 +6,8 @@ window.STORE = {
   name: 'Trendulum',
   tagline: 'Trending clothes, watches and shoes',
 
-  // WhatsApp number that receives and confirms orders
-  // (country code + number, digits only). It is used only inside the
-  // WhatsApp buttons and is not shown as text anywhere on the site.
+  // WhatsApp number that receives and confirms orders (country code + number,
+  // digits only, e.g. '919876543210'). Leave '' to turn all WhatsApp buttons off.
   whatsapp: '',
 
   // OPTIONAL: also get every order by email. Create a free form at https://formspree.io,
@@ -33,8 +32,8 @@ window.STORE = {
   },
 
   // Scrolling black bar at the very top. Leave [] to hide it.
-  announcements: ['Cash on delivery across India', 'Free delivery above ₹999', 'Use code WELCOME10 for 10% off', 'Orders confirmed on WhatsApp'],
+  announcements: ['Cash on delivery across India', 'Free delivery above ₹999', 'Use code WELCOME10 for 10% off', '7-day easy returns'],
 
   // Scrolling black bar above the footer.
-  promises: ['Cash on delivery available', 'Order confirmation on WhatsApp', 'Free delivery above ₹999', '7-day easy returns', 'Shipping across India']
+  promises: ['Cash on delivery available', 'Free delivery above ₹999', '7-day easy returns', 'Shipping across India']
 };

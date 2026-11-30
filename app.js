@@ -21,6 +21,7 @@
   function byId(id) { for (var i = 0; i < P.length; i++) if (P[i].id === id) return P[i]; return null; }
   function off(p) { return p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0; }
   function oneSize(p) { return p.sizes.length === 1; }
+  var WA = !!S.whatsapp;  // WhatsApp features switch on only when a number is set in config.js
   function waLink(text) { return 'https://wa.me/' + S.whatsapp + '?text=' + encodeURIComponent(text); }
   var store = {
     get: function (k, d) { try { var v = JSON.parse(localStorage.getItem('trendulum_' + k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -126,7 +127,8 @@
   function promise() {
     return '<section class="promise" aria-label="Our promise">' +
       '<div>' + I.cash + '<h3>Cash on delivery</h3><p>Pay in cash when your order reaches your door. No online payment needed.</p></div>' +
-      '<div>' + I.wa + '<h3>Confirmed on WhatsApp</h3><p>Every order is confirmed personally by our team on WhatsApp.</p></div>' +
+      (WA ? '<div>' + I.wa + '<h3>Confirmed on WhatsApp</h3><p>Every order is confirmed personally by our team on WhatsApp.</p></div>'
+          : '<div>' + I.phone + '<h3>Confirmed by our team</h3><p>We check every order with you before it ships.</p></div>') +
       '<div>' + I.ret + '<h3>' + S.returnDays + '-day easy returns</h3><p>Not right? Return or exchange within ' + S.returnDays + ' days of delivery.</p></div>' +
       '<div>' + I.truck + '<h3>Free delivery</h3><p>On orders above ' + money(S.freeShippingAbove) + '. Delivered in ' + esc(S.deliveryDays) + '.</p></div>' +
       '</section>';
@@ -161,7 +163,7 @@
       '<h1 class="display">find what\'s<br><span class="hl">trending</span><span style="color:var(--flame)">.</span></h1>' +
       '<p>Clothes, watches and shoes that swing with the season. Order in a minute — pay cash when it reaches your door.</p>' +
       '<div class="btn-row"><a class="btn btn-dark btn-lg" href="#/shop">Start shopping</a><a class="btn btn-outline btn-lg" href="#/shop?sort=new">New arrivals</a></div>' +
-      '<ul class="hero-points"><li>' + I.cash + 'Cash on delivery</li><li>' + I.wa + 'Confirm on WhatsApp</li><li>' + I.ret + S.returnDays + '-day returns</li></ul></div>' +
+      '<ul class="hero-points"><li>' + I.cash + 'Cash on delivery</li><li>' + (WA ? I.wa + 'Confirm on WhatsApp' : I.lock + 'No online payment') + '</li><li>' + I.ret + S.returnDays + '-day returns</li></ul></div>' +
       '<div class="hero-art"><div class="swing-arc" aria-hidden="true"></div>' +
       '<div class="arch"><img src="' + img(B.promo, 900) + '"' + srcset(B.promo, '(max-width: 900px) 90vw, 40vw') + ' alt="A happy shopper carrying shopping bags" fetchpriority="high"></div>' +
       '<div class="big-pendulum" aria-hidden="true"><div class="string"></div><div class="bob"><img src="assets/flame.png" alt=""></div></div>' +
@@ -187,7 +189,8 @@
       '<section class="section" id="how" style="scroll-margin-top:90px">' + bar('Order in 3 easy steps', null, null, false, 'No account. No online payment. No fuss.') + '<div class="steps">' +
       '<div class="step"><span class="num">1</span><div><h3>Pick your style</h3><p>Browse clothes, watches or shoes and choose your size.</p></div></div>' +
       '<div class="step"><span class="num">2</span><div><h3>Place your order</h3><p>Add your address. That\'s it — no card or payment needed.</p></div></div>' +
-      '<div class="step"><span class="num">3</span><div><h3>Confirm on WhatsApp</h3><p>Tap Send in WhatsApp. Pay cash when your parcel arrives.</p></div></div>' +
+      (WA ? '<div class="step"><span class="num">3</span><div><h3>Confirm on WhatsApp</h3><p>Tap Send in WhatsApp. Pay cash when your parcel arrives.</p></div></div>'
+          : '<div class="step"><span class="num">3</span><div><h3>Pay on delivery</h3><p>We confirm your order and you pay cash when the parcel arrives.</p></div></div>') +
       '</div></section>';
     return { title: S.name + ' – ' + S.tagline, html: html };
   }
@@ -281,7 +284,7 @@
       '<div class="pdp-actions"><button class="btn btn-dark btn-lg" data-act="add">' + I.bag + 'Add to bag</button>' +
       '<button class="wish-big" data-act="wish" data-id="' + p.id + '" aria-pressed="' + inWish + '" aria-label="Save to wishlist">' + I.heart + '</button>' +
       '<button class="btn btn-primary btn-lg" style="grid-column:1/-1" data-act="buy">Buy now · Cash on delivery</button>' +
-      '<button class="btn btn-wa btn-lg" style="grid-column:1/-1" data-act="ask">' + I.wa + 'Ask about this on WhatsApp</button></div>' +
+      (WA ? '<button class="btn btn-wa btn-lg" style="grid-column:1/-1" data-act="ask">' + I.wa + 'Ask about this on WhatsApp</button>' : '') + '</div>' +
       '<form class="pin-check" id="pinForm"><label for="pin" class="sr-only">Delivery pincode</label><input id="pin" inputmode="numeric" maxlength="6" placeholder="Enter pincode to check delivery" value="' + esc(customer.pincode || '') + '"><button class="btn" type="submit">Check</button></form>' +
       '<p class="pin-result" id="pinResult" aria-live="polite"></p>' +
       '<ul class="perks"><li>' + I.check + 'Cash on delivery — pay when it arrives</li><li>' + I.check + (p.price >= S.freeShippingAbove ? 'Free delivery on this item' : 'Free delivery on orders above ' + money(S.freeShippingAbove)) + '</li><li>' + I.check + 'Easy ' + S.returnDays + '-day returns & exchanges</li></ul>' +
@@ -375,7 +378,7 @@
       '<form class="checkout-layout" id="checkoutForm" novalidate><div class="checkout-forms">' +
       '<section class="panel"><h2><span class="n">1</span>Your details</h2><div class="form-grid">' +
       field('name', 'Full name', { req: true, ac: 'name', full: true }) +
-      field('phone', 'Mobile number (WhatsApp)', { req: true, type: 'tel', mode: 'numeric', max: 10, ac: 'tel-national', hint: 'We\'ll confirm your order on this number', err: 'Enter a valid 10-digit mobile number.' }) +
+      field('phone', WA ? 'Mobile number (WhatsApp)' : 'Mobile number', { req: true, type: 'tel', mode: 'numeric', max: 10, ac: 'tel-national', hint: 'We\'ll confirm your order on this number', err: 'Enter a valid 10-digit mobile number.' }) +
       field('email', 'Email', { type: 'email', ac: 'email', err: 'Enter a valid email address.' }) +
       '</div></section>' +
       '<section class="panel"><h2><span class="n">2</span>Delivery address</h2><div class="form-grid">' +
@@ -387,13 +390,14 @@
       '</div></section>' +
       '<section class="panel"><h2><span class="n">3</span>Payment & confirmation</h2>' +
       '<div class="cod-card">' + I.cash + '<div><strong>Cash on delivery</strong><span>Pay ' + money(t.total) + ' in cash when your order arrives' + (S.codFee ? ' (includes ' + money(S.codFee) + ' COD fee)' : '') + '. No card or online payment needed.</span></div></div>' +
-      '<div class="wa-note">' + I.wa + '<div><b>Confirm on WhatsApp.</b> After you place the order, WhatsApp opens with your order details. Just tap <b>Send</b> — our team confirms it and dispatches your parcel.</div></div>' +
+      (WA ? '<div class="wa-note">' + I.wa + '<div><b>Confirm on WhatsApp.</b> After you place the order, WhatsApp opens with your order details. Just tap <b>Send</b> — our team confirms it and dispatches your parcel.</div></div>' : '') +
       '</section></div>' +
       '<aside class="summary" aria-label="Order summary"><h2>Your order</h2><div class="mini-lines">' + cart.map(function (l) {
         var p = byId(l.id);
         return '<div class="mini"><img src="' + img(p.img, 120) + '" alt=""><div><b>' + esc(p.name) + '</b>' + esc(l.size) + ' × ' + l.qty + '</div><span>' + money(p.price * l.qty) + '</span></div>';
       }).join('') + '</div>' + summaryRows(t) +
-      '<button class="btn btn-wa btn-lg btn-block" type="submit" id="placeBtn">' + I.wa + 'Place order & confirm on WhatsApp</button>' +
+      (WA ? '<button class="btn btn-wa btn-lg btn-block" type="submit" id="placeBtn">' + I.wa + 'Place order & confirm on WhatsApp</button>'
+          : '<button class="btn btn-dark btn-lg btn-block" type="submit" id="placeBtn">Place order · Cash on delivery</button>') +
       '<p class="secure-note">' + I.lock + 'Your details are only used to deliver your order</p>' +
       '<p class="muted" style="font-size:12px;margin:0;text-align:center">By placing the order you agree to our <a href="#/page/terms">terms</a>.</p></aside></form>';
     return { title: 'Checkout – ' + S.name, html: html, after: bindCheckout };
@@ -436,8 +440,10 @@
       cart = []; coupon = ''; saveCart(); store.set('coupon', '');
       sendOrderEmail(order);
       // Open WhatsApp with the full order so the customer can tap Send.
-      var w = window.open(waLink(orderText(order)), '_blank');
-      if (w) { try { w.opener = null; } catch (er) { /* ignore */ } markSent(order.id); }
+      if (WA) {
+        var w = window.open(waLink(orderText(order)), '_blank');
+        if (w) { try { w.opener = null; } catch (er) { /* ignore */ } markSent(order.id); }
+      }
       location.hash = '#/order/' + order.id;
     });
   }
@@ -465,9 +471,10 @@
       '<span class="order-id">ORDER ID: ' + esc(o.id) + '</span>' +
       '<div class="step-list">' +
       '<div class="ok"><b class="k">✓</b><span>Your order is saved.</span></div>' +
-      '<div class="' + (o.waSent ? 'ok' : '') + '"><b class="k">' + (o.waSent ? '✓' : '2') + '</b><span><b>Send it to us on WhatsApp</b> so we can confirm it. ' + (o.waSent ? 'If you haven\'t tapped Send yet, use the button below.' : 'Tap the green button below, then tap Send.') + '</span></div>' +
-      '<div><b class="k">3</b><span>We confirm on WhatsApp and deliver by <b>' + deliveryRange() + '</b>. Pay <b>' + money(o.total) + '</b> in cash at delivery.</span></div></div>' +
-      '<a class="btn btn-wa btn-lg btn-block" target="_blank" rel="noopener" data-act="wa-order" data-id="' + esc(o.id) + '" href="' + waLink(orderText(o)) + '">' + I.wa + (o.waSent ? 'Open WhatsApp again' : 'Confirm order on WhatsApp') + '</a>' +
+      (WA ? '<div class="' + (o.waSent ? 'ok' : '') + '"><b class="k">' + (o.waSent ? '✓' : '2') + '</b><span><b>Send it to us on WhatsApp</b> so we can confirm it. ' + (o.waSent ? 'If you haven\'t tapped Send yet, use the button below.' : 'Tap the green button below, then tap Send.') + '</span></div>'
+          : '<div><b class="k">2</b><span>Our team will contact you on <b>' + esc(o.customer.phone) + '</b> to confirm your order.</span></div>') +
+      '<div><b class="k">3</b><span>Once confirmed, we deliver by <b>' + deliveryRange() + '</b>. Pay <b>' + money(o.total) + '</b> in cash at delivery.</span></div></div>' +
+      (WA ? '<a class="btn btn-wa btn-lg btn-block" target="_blank" rel="noopener" data-act="wa-order" data-id="' + esc(o.id) + '" href="' + waLink(orderText(o)) + '">' + I.wa + (o.waSent ? 'Open WhatsApp again' : 'Confirm order on WhatsApp') + '</a>' : '') +
       '<table class="done-table"><tbody>' + o.items.map(function (i) { return '<tr><td>' + esc(i.name) + ' <span class="muted">(' + esc(i.size) + ' × ' + i.qty + ')</span></td><td>' + money(i.price * i.qty) + '</td></tr>'; }).join('') +
       (o.disc ? '<tr><td>Coupon ' + esc(o.coupon) + '</td><td>−' + money(o.disc) + '</td></tr>' : '') +
       '<tr><td>Delivery</td><td>' + (o.ship ? money(o.ship) : 'Free') + '</td></tr>' + (o.fee ? '<tr><td>COD fee</td><td>' + money(o.fee) + '</td></tr>' : '') +
@@ -479,13 +486,13 @@
 
   /* ---------- My orders ---------- */
   function pageOrders() {
-    var html = head('My orders', [['My orders']], '<p class="muted" style="margin:0">Orders placed on this device. For updates, message us on WhatsApp.</p>') + '<div class="orders">' +
+    var html = head('My orders', [['My orders']], '<p class="muted" style="margin:0">Orders placed on this device.' + (WA ? ' For updates, message us on WhatsApp.' : '') + '</p>') + '<div class="orders">' +
       (orders.length ? orders.map(function (o) {
         var d = new Date(o.date);
         return '<article class="order-card"><div class="order-top"><div><b>Order ' + esc(o.id) + '</b><div class="muted" style="font-size:13px">Placed ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + money(o.total) + ' · Cash on delivery</div></div><span class="status">' + esc(o.status) + '</span></div>' +
           '<div class="thumbs">' + o.items.map(function (i) { return '<img src="' + img(i.img, 120) + '" alt="' + esc(i.name) + '">'; }).join('') + '</div>' +
-          '<div class="track" aria-label="Order progress"><div class="on">Placed</div><div class="' + (o.waSent ? 'on' : '') + '">Sent on WhatsApp</div><div>Shipped</div><div>Delivered</div></div>' +
-          '<div class="btn-row"><a class="btn btn-outline" href="#/order/' + esc(o.id) + '">View details</a><a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink('Hi Trendulum! I need an update on my order ' + o.id) + '">' + I.wa + 'Ask about this order</a></div></article>';
+          '<div class="track" aria-label="Order progress"><div class="on">Placed</div><div class="' + (o.waSent || !WA ? 'on' : '') + '">' + (WA ? 'Sent on WhatsApp' : 'Confirmed') + '</div><div>Shipped</div><div>Delivered</div></div>' +
+          '<div class="btn-row"><a class="btn btn-outline" href="#/order/' + esc(o.id) + '">View details</a>' + (WA ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink('Hi Trendulum! I need an update on my order ' + o.id) + '">' + I.wa + 'Ask about this order</a>' : '<a class="btn btn-outline" href="#/page/contact">Get help</a>') + '</div></article>';
       }).join('') : emptyState('You haven\'t placed any orders on this device yet.')) + '</div>';
     return { title: 'My orders – ' + S.name, html: html };
   }
@@ -493,46 +500,48 @@
   /* ---------- Info pages ---------- */
   var PAGES = {
     about: ['About Trendulum', function () {
-      return '<p>Trendulum is an online store for people who love to look good without the hassle. We pick what\'s trending in <b>clothes, watches and shoes</b> and make it simple to buy — clear prices, cash on delivery, and a real person confirming every order on WhatsApp.</p>' +
+      return '<p>Trendulum is an online store for people who love to look good without the hassle. We pick what\'s trending in <b>clothes, watches and shoes</b> and make it simple to buy — clear prices, cash on delivery, and a real person confirming every order.</p>' +
         '<h2>Our name</h2><p>Trends swing like a pendulum — what\'s hot today comes back around tomorrow. Trendulum keeps you on the right side of the swing.</p>' +
         '<h2>Our promise</h2><ul><li>Hand-picked styles, checked before they ship</li><li>Cash on delivery on every order</li><li>Free delivery on orders above ' + money(S.freeShippingAbove) + '</li><li>' + S.returnDays + '-day easy returns and exchanges</li></ul>';
     }],
     contact: ['Contact us', function () {
-      return '<p>Questions about sizes, an order or a return? The fastest way to reach us is WhatsApp.</p><div class="contact-grid">' +
-        '<div class="contact-card">' + I.wa + '<h3>WhatsApp</h3><p><a target="_blank" rel="noopener" href="' + waLink('Hi Trendulum!') + '">Chat with us on WhatsApp</a><br>' + esc(S.supportHours) + '</p></div>' +
+      return '<p>Questions about sizes, an order or a return? We\'re happy to help.</p><div class="contact-grid">' +
+        (WA ? '<div class="contact-card">' + I.wa + '<h3>WhatsApp</h3><p><a target="_blank" rel="noopener" href="' + waLink('Hi Trendulum!') + '">Chat with us on WhatsApp</a><br>' + esc(S.supportHours) + '</p></div>'
+            : '<div class="contact-card">' + I.phone + '<h3>Support hours</h3><p>' + esc(S.supportHours) + '</p></div>') +
         '<div class="contact-card">' + I.mail + '<h3>Email</h3><p>' + esc(S.email) + '</p></div>' +
         '<div class="contact-card">' + I.pin + '<h3>Address</h3><p>' + esc(S.address) + '</p></div></div>' +
         '<h2>Send us a message</h2><form id="contactForm" class="contact-form" novalidate><div class="form-grid">' +
         '<div class="field"><label for="c_name">Your name</label><input id="c_name" required autocomplete="name"></div>' +
         '<div class="field"><label for="c_phone">Mobile number <span class="hint">(optional)</span></label><input id="c_phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national"></div>' +
         '<div class="field full"><label for="c_msg">How can we help?</label><textarea id="c_msg" required></textarea></div></div>' +
-        '<button class="btn btn-wa btn-lg" type="submit">' + I.wa + 'Send on WhatsApp</button></form>';
+        (WA ? '<button class="btn btn-wa btn-lg" type="submit">' + I.wa + 'Send on WhatsApp</button>' : '<button class="btn btn-dark btn-lg" type="submit">' + I.mail + 'Send by email</button>') + '</form>';
     }],
     faq: ['FAQs', function () {
       var q = [
         ['Do I need an account to order?', 'No. Add items to your bag, enter your address and place the order. That\'s it.'],
         ['How do I pay?', 'Cash on delivery only. You pay in cash when your order reaches you. No card or online payment is needed.'],
-        ['Why do I confirm on WhatsApp?', 'After you place an order, WhatsApp opens with your order details. Tap Send and our team confirms it personally before dispatch. This keeps every cash-on-delivery order genuine.'],
+        WA ? ['Why do I confirm on WhatsApp?', 'After you place an order, WhatsApp opens with your order details. Tap Send and our team confirms it personally before dispatch. This keeps every cash-on-delivery order genuine.']
+           : ['How is my order confirmed?', 'After you place an order, our team contacts you on your mobile number to confirm it before dispatch.'],
         ['How long does delivery take?', 'Orders are delivered in ' + S.deliveryDays + '. Delivery is free on orders above ' + money(S.freeShippingAbove) + ', otherwise ' + money(S.shippingFee) + '.'],
         ['How do I find my size?', 'Open any clothing or shoe item and tap “Size guide”. If you\'re between sizes, we suggest one size up.'],
-        ['Can I return or exchange?', 'Yes, within ' + S.returnDays + ' days of delivery if the item is unused with tags on. Message us on WhatsApp with your order ID.'],
+        ['Can I return or exchange?', 'Yes, within ' + S.returnDays + ' days of delivery if the item is unused with tags on. ' + (WA ? 'Message us on WhatsApp' : 'Contact us') + ' with your order ID.'],
         ['How do I use a coupon?', 'Type the code in the “Coupon code” box in your bag and tap Apply. Try WELCOME10 for 10% off.'],
         ['Where can I see my orders?', 'Tap “Track my orders” at the bottom of any page. Orders placed on this device are listed there.']
       ];
       return q.map(function (x, i) { return '<details class="acc"' + (i === 0 ? ' open' : '') + '><summary>' + esc(x[0]) + '</summary><p>' + esc(x[1]) + '</p></details>'; }).join('');
     }],
     shipping: ['Delivery & returns', function () {
-      return '<h2>Delivery</h2><ul><li>We deliver across India in <b>' + esc(S.deliveryDays) + '</b>.</li><li>Delivery is <b>free</b> on orders above ' + money(S.freeShippingAbove) + '. Below that, it costs ' + money(S.shippingFee) + '.</li><li>All orders are <b>cash on delivery</b>' + (S.codFee ? ' (' + money(S.codFee) + ' COD fee)' : '') + '. Please keep the exact amount ready.</li><li>Every order is confirmed on WhatsApp before it ships.</li></ul>' +
-        '<h2>Returns & exchanges</h2><ul><li>Return or exchange within <b>' + S.returnDays + ' days</b> of delivery.</li><li>Items must be unused, unwashed and with original tags and box.</li><li>Refunds for cash orders are sent to your UPI or bank account within 5–7 business days after we receive the item.</li><li>To start a return, message us on WhatsApp with your order ID.</li></ul>';
+      return '<h2>Delivery</h2><ul><li>We deliver across India in <b>' + esc(S.deliveryDays) + '</b>.</li><li>Delivery is <b>free</b> on orders above ' + money(S.freeShippingAbove) + '. Below that, it costs ' + money(S.shippingFee) + '.</li><li>All orders are <b>cash on delivery</b>' + (S.codFee ? ' (' + money(S.codFee) + ' COD fee)' : '') + '. Please keep the exact amount ready.</li><li>Every order is confirmed with you before it ships.</li></ul>' +
+        '<h2>Returns & exchanges</h2><ul><li>Return or exchange within <b>' + S.returnDays + ' days</b> of delivery.</li><li>Items must be unused, unwashed and with original tags and box.</li><li>Refunds for cash orders are sent to your UPI or bank account within 5–7 business days after we receive the item.</li><li>To start a return, ' + (WA ? 'message us on WhatsApp' : 'contact us') + ' with your order ID.</li></ul>';
     }],
     privacy: ['Privacy policy', function () {
       return '<p>We respect your privacy. This page explains what we collect and why.</p><h2>What we collect</h2><p>When you place an order we collect your name, mobile number, optional email and delivery address. We use these only to confirm and deliver your order.</p>' +
-        '<h2>WhatsApp</h2><p>When you confirm on WhatsApp, your order details are sent from your own WhatsApp to ours. We use that chat only for your order.</p>' +
+        (WA ? '<h2>WhatsApp</h2><p>When you confirm on WhatsApp, your order details are sent from your own WhatsApp to ours. We use that chat only for your order.</p>' : '') +
         '<h2>What we store on your device</h2><p>Your bag, wishlist and past orders are saved in your browser so they\'re still there when you come back. Clear your browser data to remove them.</p>' +
         '<h2>Sharing</h2><p>We never sell your information. We share your address only with our delivery partner.</p>';
     }],
     terms: ['Terms of use', function () {
-      return '<p>By using this website and placing an order, you agree to these terms.</p><h2>Orders</h2><p>An order is confirmed only after our team confirms it on WhatsApp. We may cancel an order if an item is out of stock or a price was shown incorrectly.</p>' +
+      return '<p>By using this website and placing an order, you agree to these terms.</p><h2>Orders</h2><p>An order is confirmed only after our team confirms it with you. We may cancel an order if an item is out of stock or a price was shown incorrectly.</p>' +
         '<h2>Payment</h2><p>All orders are cash on delivery. Prices are in Indian Rupees and include taxes.</p><h2>Delivery and returns</h2><p>See <a href="#/page/shipping">Delivery & returns</a>.</p><h2>Product images</h2><p>Colours may look slightly different depending on your screen.</p>';
     }]
   };
@@ -546,7 +555,9 @@
       e.preventDefault();
       var n = $('#c_name').value.trim(), ph = $('#c_phone').value.trim(), m = $('#c_msg').value.trim();
       if (!n || !m) { toast('Please add your name and message'); return; }
-      window.open(waLink('Hi Trendulum, this is ' + n + (ph ? ' (' + ph + ')' : '') + '.\n\n' + m), '_blank', 'noopener');
+      var text = 'Hi Trendulum, this is ' + n + (ph ? ' (' + ph + ')' : '') + '.\n\n' + m;
+      if (WA) window.open(waLink(text), '_blank', 'noopener');
+      else location.href = 'mailto:' + S.email + '?subject=' + encodeURIComponent('Question from ' + n) + '&body=' + encodeURIComponent(text);
     });
   }
   function pageNotFound() {
@@ -657,7 +668,7 @@
   if (S.announcements && S.announcements.length) { fillMarquee($('#marqueeTrack'), S.announcements); $('#announce').hidden = false; }
   $('#footerPromise').innerHTML = promise();
   $$('[data-catcount]').forEach(function (el) { var k = el.dataset.catcount; el.textContent = P.filter(function (p) { return p.cat === k; }).length; });
-  $$('[data-wa-chat]').forEach(function (a) { a.href = waLink('Hi Trendulum! I have a question.'); });
+  $$('[data-wa-chat]').forEach(function (a) { if (WA) a.href = waLink('Hi Trendulum! I have a question.'); else a.hidden = true; });
   $('#year').textContent = new Date().getFullYear();
   $$('[data-store="address"]').forEach(function (el) { el.textContent = S.address; });
   updateCounts();
