@@ -113,8 +113,9 @@
       '</div></article>';
   }
   function grid(list) { return '<div class="grid">' + list.map(card).join('') + '</div>'; }
-  function bar(title, linkHref, linkText, withFlame) {
-    return '<div class="bar"><h2 class="h2">' + (withFlame ? '<img src="assets/flame.png" alt="">' : '') + title + '</h2>' + (linkHref ? '<a href="' + linkHref + '">' + linkText + ' →</a>' : '') + '</div>';
+  function bar(title, linkHref, linkText, withFlame, sub) {
+    return '<div class="bar"><div><h2 class="h2">' + (withFlame ? '<img src="assets/flame.png" alt="">' : '') + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
+      (linkHref ? '<a class="more" href="' + linkHref + '">' + linkText + '<span>' + I.arrow + '</span></a>' : '') + '</div>';
   }
   function head(title, items, extra) {
     return '<div class="page-head"><nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a>' + items.map(function (it) { return '<span aria-hidden="true">/</span>' + (it[1] ? '<a href="' + it[1] + '">' + esc(it[0]) + '</a>' : '<span aria-current="page">' + esc(it[0]) + '</span>'); }).join('') + '</nav><h1 class="h1">' + esc(title) + '</h1>' + (extra || '') + '</div>';
@@ -151,34 +152,43 @@
   function pageHome() {
     var trending = P.filter(function (p) { return p.badge === 'trending'; }).slice(0, 8);
     var fresh = sortList(P, 'new').slice(0, 4);
+    var chip1 = byId('w5'), chip2 = byId('s4');
+    var fanItems = [byId('c6'), byId('w1'), byId('s8')];
+    function chip(cls, x) { return '<a class="chip-float ' + cls + '" href="#/product/' + x.id + '"><img src="' + img(x.img, 120) + '" alt=""><div><b>' + esc(x.name) + '</b><span>' + money(x.price) + '</span></div></a>'; }
     var html =
-      '<section class="hero"><img src="' + img(B.hero, 1600) + '"' + srcset(B.hero, '100vw') + ' alt="" fetchpriority="high">' +
-      '<div class="hero-inner"><div class="hero-copy"><p class="micro">New season · Clothes · Watches · Shoes</p>' +
-      '<h1 class="h1">Find what\'s<br>trending.</h1><p>Hand-picked styles that swing with the season. Order in a minute, pay cash on delivery.</p>' +
-      '<div class="btn-row"><a class="btn btn-light btn-lg" href="#/shop">Shop all</a><a class="btn btn-lg" style="border-color:#fff;color:#fff" href="#/shop?sort=new">New arrivals</a></div></div>' +
-      '<div class="hero-side"><div class="pendulum" aria-hidden="true"><div class="swing"><div class="string"></div><img src="assets/flame.png" alt=""></div></div><p class="micro">Cash on delivery across India</p></div></div></section>' +
+      '<section class="hero"><div class="hero-copy">' +
+      '<span class="tag"><img src="assets/flame.png" alt="">Hot right now · new season drop</span>' +
+      '<h1 class="display">find what\'s<br><span class="hl">trending</span><span style="color:var(--flame)">.</span></h1>' +
+      '<p>Clothes, watches and shoes that swing with the season. Order in a minute — pay cash when it reaches your door.</p>' +
+      '<div class="btn-row"><a class="btn btn-dark btn-lg" href="#/shop">Start shopping</a><a class="btn btn-outline btn-lg" href="#/shop?sort=new">New arrivals</a></div>' +
+      '<ul class="hero-points"><li>' + I.cash + 'Cash on delivery</li><li>' + I.wa + 'Confirm on WhatsApp</li><li>' + I.ret + S.returnDays + '-day returns</li></ul></div>' +
+      '<div class="hero-art"><div class="swing-arc" aria-hidden="true"></div>' +
+      '<div class="arch"><img src="' + img(B.promo, 900) + '"' + srcset(B.promo, '(max-width: 900px) 90vw, 40vw') + ' alt="A happy shopper carrying shopping bags" fetchpriority="high"></div>' +
+      '<div class="big-pendulum" aria-hidden="true"><div class="string"></div><div class="bob"><img src="assets/flame.png" alt=""></div></div>' +
+      chip('c1', chip1) + chip('c2', chip2) + '</div></section>' +
 
-      '<section class="block">' + bar('Shop by category') + '<div class="cat-row">' +
+      '<section class="section">' + bar('Shop by category', null, null, false, 'Three things we love. Picked fresh every season.') + '<div class="cat-row">' +
       Object.keys(C).map(function (k) {
         var n = P.filter(function (p) { return p.cat === k; }).length;
-        return '<a class="cat-cell" href="#/shop/' + k + '"><img loading="lazy" src="' + img(C[k].img, 900) + '"' + srcset(C[k].img, '(max-width: 720px) 100vw, 33vw') + ' alt="">' +
+        return '<a class="cat-cell" href="#/shop/' + k + '"><div class="ph"><img loading="lazy" src="' + img(C[k].img, 700) + '"' + srcset(C[k].img, '(max-width: 720px) 120px, 30vw') + ' alt=""></div>' +
           '<div class="cat-label"><div><h3 class="h2">' + C[k].label + '</h3><p>' + C[k].blurb + ' · ' + n + ' styles</p></div><span class="arrow">' + I.arrow + '</span></div></a>';
       }).join('') + '</div></section>' +
 
-      '<section class="block">' + bar('Trending now', '#/shop', 'View all', true) + grid(trending) + '</section>' +
+      '<section class="section">' + bar('Trending now', '#/shop', 'View all', true, 'What everyone\'s reaching for this week.') + grid(trending) + '</section>' +
 
-      '<section class="split-ed"><img loading="lazy" src="' + img(B.promo, 1200) + '"' + srcset(B.promo, '(max-width: 900px) 100vw, 50vw') + ' alt="A shopper carrying bags">' +
-      '<div class="ed-text"><p class="micro" style="color:var(--rust)">Welcome offer</p><h2 class="h1" style="font-size:clamp(26px,3.4vw,48px)">10% off your first order</h2>' +
-      '<p>Use code <span class="code">WELCOME10</span> in your bag. Free delivery on orders above ' + money(S.freeShippingAbove) + ' and cash on delivery on every order.</p>' +
-      '<div class="btn-row"><a class="btn btn-dark btn-lg" href="#/shop">Shop the offer</a></div></div></section>' +
+      '<section class="section"><div class="split-ed"><div class="ed-text"><span class="tag" style="box-shadow:none"><img src="assets/flame.png" alt="">Welcome offer</span>' +
+      '<h2 class="h1">10% off your first order</h2>' +
+      '<p>Use code <span class="code">WELCOME10</span> in your bag. Free delivery on orders above ' + money(S.freeShippingAbove) + ', and cash on delivery on every order.</p>' +
+      '<a class="btn btn-dark btn-lg" href="#/shop">Shop the offer</a></div>' +
+      '<div class="fan">' + fanItems.map(function (x) { return '<a href="#/product/' + x.id + '" aria-label="' + esc(x.name) + '"><img loading="lazy" src="' + img(x.img, 500) + '" alt=""></a>'; }).join('') + '</div></div></section>' +
 
-      '<section class="block">' + bar('New arrivals', '#/shop?sort=new', 'View all') + grid(fresh) + '</section>' +
+      '<section class="section">' + bar('New arrivals', '#/shop?sort=new', 'View all', false, 'Just landed — be the first to wear them.') + grid(fresh) + '</section>' +
 
-      '<section class="block" id="how" style="scroll-margin-top:60px">' + bar('How to order') + '<div class="steps">' +
-      '<div class="step"><span class="num">01</span><h3>Pick your style</h3><p>Browse clothes, watches or shoes and choose your size.</p></div>' +
-      '<div class="step"><span class="num">02</span><h3>Place your order</h3><p>Add your address. No account and no online payment needed.</p></div>' +
-      '<div class="step"><span class="num">03</span><h3>Confirm on WhatsApp</h3><p>Send the order to us on WhatsApp. Pay cash when it arrives.</p></div>' +
-      '</div></section>' + promise();
+      '<section class="section" id="how" style="scroll-margin-top:90px">' + bar('Order in 3 easy steps', null, null, false, 'No account. No online payment. No fuss.') + '<div class="steps">' +
+      '<div class="step"><span class="num">1</span><div><h3>Pick your style</h3><p>Browse clothes, watches or shoes and choose your size.</p></div></div>' +
+      '<div class="step"><span class="num">2</span><div><h3>Place your order</h3><p>Add your address. That\'s it — no card or payment needed.</p></div></div>' +
+      '<div class="step"><span class="num">3</span><div><h3>Confirm on WhatsApp</h3><p>Tap Send in WhatsApp. Pay cash when your parcel arrives.</p></div></div>' +
+      '</div></section>';
     return { title: S.name + ' – ' + S.tagline, html: html };
   }
 
@@ -259,7 +269,7 @@
     var html = '<div class="page-head" style="padding-bottom:14px"><nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span aria-hidden="true">/</span><a href="#/shop/' + p.cat + '">' + C[p.cat].label + '</a><span aria-hidden="true">/</span><span aria-current="page">' + esc(p.name) + '</span></nav></div>' +
       '<div class="pdp"><div class="pdp-media"><div class="pdp-img" id="pdpImg"><img src="' + img(p.img, 1100) + '"' + srcset(p.img, '(max-width: 900px) 100vw, 55vw') + ' alt="' + esc(p.name + ', ' + p.colour) + '">' +
       (p.badge === 'trending' ? '<span class="badge">' + flame + 'Trending</span>' : p.badge === 'new' ? '<span class="badge new">New</span>' : '') + '</div></div>' +
-      '<div class="pdp-info"><p class="micro" style="color:var(--rust);margin:0">' + esc(C[p.cat].label + ' / ' + p.type) + '</p><h1 class="h1">' + esc(p.name) + '</h1>' +
+      '<div class="pdp-info"><p class="micro" style="color:var(--rust);margin:0">' + esc(C[p.cat].label + ' / ' + p.type) + '</p><h1 class="pdp-title">' + esc(p.name) + '</h1>' +
       '<div class="pdp-price"><span class="price">' + money(p.price) + '</span>' + (o ? '<span class="mrp">MRP ' + money(p.mrp) + '</span><span class="off">' + o + '% off</span>' : '') + '</div>' +
       '<p class="tax-note">Inclusive of all taxes · Cash on delivery available</p>' +
       '<p style="margin:0" class="muted">' + esc(p.desc) + '</p>' +
@@ -278,7 +288,7 @@
       '<div><details class="acc" open><summary>Product details</summary><ul>' + p.details.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></details>' +
       '<details class="acc"><summary>Delivery & returns</summary><p>Delivered in ' + esc(S.deliveryDays) + '. Free delivery on orders above ' + money(S.freeShippingAbove) + ', otherwise ' + money(S.shippingFee) + '. Pay in cash on delivery. Return or exchange within ' + S.returnDays + ' days if unused with tags on.</p></details></div>' +
       '</div></div>' +
-      (related.length ? '<section class="block">' + bar('You may also like', '#/shop/' + p.cat, 'View all') + grid(related) + '</section>' : '');
+      (related.length ? '<section class="section">' + bar('You may also like', '#/shop/' + p.cat, 'View all') + grid(related) + '</section>' : '');
     return { title: p.name + ' – ' + S.name, html: html, after: bindProduct };
   }
   function bindProduct() {
@@ -451,7 +461,7 @@
   function pageOrder(id) {
     var o = findOrder(id);
     if (!o) return pageNotFound();
-    var html = '<div class="done-box"><span class="tick">' + I.check + '</span><p class="micro" style="margin:0">Order placed</p><h1 class="h1" style="font-size:clamp(24px,3.4vw,40px)">Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h1>' +
+    var html = '<div class="done-box"><span class="tick">' + I.check + '</span><p class="micro" style="margin:0">Order placed</p><h1 class="h1 no-dot" style="font-size:clamp(26px,3.4vw,42px)">Thank you, ' + esc(o.customer.name.split(' ')[0]) + '!</h1>' +
       '<span class="order-id">ORDER ID: ' + esc(o.id) + '</span>' +
       '<div class="step-list">' +
       '<div class="ok"><b class="k">✓</b><span>Your order is saved.</span></div>' +
@@ -645,7 +655,7 @@
   /* ---------- start ---------- */
   function fillMarquee(el, items) { var row = items.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join(''); el.innerHTML = row + row + row + row; }
   if (S.announcements && S.announcements.length) { fillMarquee($('#marqueeTrack'), S.announcements); $('#announce').hidden = false; }
-  fillMarquee($('#trustTrack'), S.promises || []);
+  $('#footerPromise').innerHTML = promise();
   $$('[data-catcount]').forEach(function (el) { var k = el.dataset.catcount; el.textContent = P.filter(function (p) { return p.cat === k; }).length; });
   $$('[data-wa-chat]').forEach(function (a) { a.href = waLink('Hi Trendulum! I have a question.'); });
   $('#year').textContent = new Date().getFullYear();

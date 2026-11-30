@@ -1,6 +1,6 @@
 # Trendulum Store
 
-A complete, mobile-friendly online store for **clothes, watches and shoes** with a clean editorial design. **Cash on delivery only** — every order is confirmed on **WhatsApp ([removed])**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
+A complete, mobile-friendly online store for **clothes, watches and shoes** with a warm, rounded design built from the Trendulum logo (flame orange, amber and charcoal, with a swinging-pendulum theme). **Cash on delivery only** — every order is confirmed on **WhatsApp ([removed])**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
 ## What shoppers can do
 - Browse **30 products** with real photos across Clothes, Watches and Shoes
