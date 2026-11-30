@@ -1,30 +1,52 @@
 # Trendulum Store
 
-A simple, friendly online store for **clothes, watches and shoes**, styled from the Trendulum logo (amber/orange flame + charcoal).
+A complete, mobile-friendly online store for **clothes, watches and shoes**, styled from the Trendulum logo. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
-**Live site:** https://abhijeetsingh101.github.io/trendulum-store/
+## What shoppers can do
+- Browse **30 products** with real photos across Clothes, Watches and Shoes
+- **Search**, filter by category / type / price, and sort (popular, newest, price, discount)
+- Open a product, **zoom the photo**, pick a size (with size guide), choose quantity, check **delivery by pincode**
+- **Wishlist** (♥) and **bag** that are remembered on their device
+- **Coupons** (`WELCOME10`, `TREND20`), free-delivery progress bar, savings shown
+- **Checkout without an account**: name, mobile, address, state — with friendly error messages
+- Pay by **cash on delivery** or **UPI** (when you add your UPI ID)
+- Order confirmation, **Confirm on WhatsApp** button, and a **My orders** page
+- About, Contact, FAQs, Delivery & returns, Privacy and Terms pages
+- Phone-friendly bottom menu (Home · Shop · Wishlist · Bag)
 
-## What it does
-- Browse by category (Clothes, Watches, Shoes) or search
-- Tap a product → pick a size → add to bag
-- Bag with + / − quantity, remove, and order total (saved in the browser)
-- Simple checkout: name, mobile, address, and Cash / UPI / Card
-- Works on phones, tablets and computers
+## Set it up for your business (5 minutes)
+Open **`config.js`** and fill in:
+
+| Setting | What to put |
+|---|---|
+| `whatsapp` | Your WhatsApp number with country code, digits only, e.g. `919876543210`. Customers can then send their order to you in one tap. |
+| `orderEndpoint` | *(Recommended)* A free [Formspree](https://formspree.io) form link. Every order is then **emailed to you automatically**. |
+| `upiId` | Your UPI ID (e.g. `trendulum@okaxis`) to accept UPI payments. |
+| `phoneDisplay`, `email`, `address` | Your contact details shown on the site. |
+| `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |
+| `coupons` | Your discount codes. |
+
+> ⚠️ Without `whatsapp` or `orderEndpoint`, orders are only saved in the shopper's browser and **you won't receive them**. Set at least one before going live.
+
+## Products
+Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, description and photo.
+- **Prices are samples** — change them to your own.
+- Photos are free-to-use images from [Unsplash](https://unsplash.com/license). To use your own photo, put it in `assets/products/` and set `img: 'assets/products/your-photo.jpg'`.
 
 ## Files
 | File | What it is |
 |---|---|
-| `index.html` | The page layout and all the text |
+| `index.html` | Page frame (header, footer, menus) |
 | `style.css` | Colours, fonts and layout |
-| `app.js` | Products list and shop behaviour |
+| `app.js` | Store engine: pages, cart, wishlist, checkout, orders |
+| `config.js` | **Your store settings** |
+| `products.js` | **Your products** |
 | `assets/` | Logo and flame icon |
 
-## Before going live
-- **Products & prices:** the 12 products in `app.js` (`PRODUCTS`) are samples. Replace them with your own.
-- **Photos:** products show simple icons. Add real product photos.
-- **Policies:** check the returns, free delivery and cash-on-delivery wording matches what you offer.
-- **Placeholders:** replace `[YOUR PHONE]` and `[YOUR BUSINESS ADDRESS]` in `index.html`.
-- **Real orders & payments:** "Place order" is a demo. It does not save orders or take money. Connect a payment provider (e.g. Razorpay, Stripe) or a store platform before selling.
+## Before going live, check
+- Your returns, delivery and COD promises in `config.js` match what you really offer
+- Replace `[YOUR PHONE]`, `[YOUR EMAIL]` and `[YOUR BUSINESS ADDRESS]` in `config.js`
+- Card payments need a payment gateway (e.g. Razorpay); this version supports COD and UPI
 
-## Run it locally
-Just open `index.html` in a browser. No build step needed.
+## Run it on your computer
+Double-click `index.html`, or run `npx serve` in this folder.
