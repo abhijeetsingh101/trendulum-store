@@ -283,7 +283,7 @@
   }
   function bindProduct() {
     var box = $('#pdpImg');
-    function setOrigin(e) { var r = box.getBoundingClientRect(); box.querySelector('img').style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%'; }
+    function setOrigin(e) { var r = box.getBoundingClientRect(); box.querySelector(':scope > img').style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%'; }
     box.addEventListener('click', function (e) { if (box.classList.toggle('zoomed')) setOrigin(e); });
     box.addEventListener('mousemove', function (e) { if (box.classList.contains('zoomed')) setOrigin(e); });
     $('#pinForm').addEventListener('submit', function (e) {
