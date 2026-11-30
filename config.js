@@ -10,8 +10,9 @@ window.STORE = {
   // digits only, e.g. '919876543210'). Leave '' to turn all WhatsApp buttons off.
   whatsapp: '',
 
-  // OPTIONAL: also get every order by email. Create a free form at https://formspree.io,
-  // then paste its link here, e.g. 'https://formspree.io/f/abcdwxyz'. Leave '' to skip.
+  // ORDER DATABASE (admin panel): paste your Google Apps Script Web app link here,
+  // e.g. 'https://script.google.com/macros/s/AKfy.../exec'. See ADMIN-SETUP.md.
+  // Until this is set, orders are only saved in the customer's browser.
   orderEndpoint: '',
 
   email: '[YOUR EMAIL]',

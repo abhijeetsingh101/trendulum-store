@@ -22,6 +22,11 @@
   function off(p) { return p.mrp && p.mrp > p.price ? Math.round((1 - p.price / p.mrp) * 100) : 0; }
   function oneSize(p) { return p.sizes.length === 1; }
   var WA = !!S.whatsapp;  // WhatsApp features switch on only when a number is set in config.js
+  function randCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 4; i++) s += a.charAt(Math.floor(Math.random() * a.length)); return s; }
+  function backend(action, data) {
+    return fetch(S.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action }, data || {})), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
   function waLink(text) { return 'https://wa.me/' + S.whatsapp + '?text=' + encodeURIComponent(text); }
   var store = {
     get: function (k, d) { try { var v = JSON.parse(localStorage.getItem('trendulum_' + k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -430,7 +435,7 @@
       customer = data; store.set('customer', customer);
       var t = totals(), now = new Date();
       var order = {
-        id: 'TR' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        id: 'TR' + String(now.getFullYear()).slice(2) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '-' + randCode(),
         date: now.toISOString(),
         items: cart.map(function (l) { var p = byId(l.id); return { id: p.id, name: p.name, size: l.size, qty: l.qty, price: p.price, img: p.img }; }),
         sub: t.sub, disc: t.disc, coupon: t.disc ? coupon : '', ship: t.ship, fee: t.fee, total: t.total,
@@ -438,7 +443,7 @@
       };
       orders.unshift(order); saveOrders();
       cart = []; coupon = ''; saveCart(); store.set('coupon', '');
-      sendOrderEmail(order);
+      syncOrder(order);
       // Open WhatsApp with the full order so the customer can tap Send.
       if (WA) {
         var w = window.open(waLink(orderText(order)), '_blank');
@@ -457,10 +462,16 @@
       '\n\nPlease confirm my order. Thank you!';
   }
   function markSent(id) { orders.forEach(function (o) { if (o.id === id) { o.waSent = true; o.status = 'Sent on WhatsApp'; } }); saveOrders(); }
-  function sendOrderEmail(o) {
-    if (!S.orderEndpoint) return;
-    try { fetch(S.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ _subject: 'New Trendulum order ' + o.id, order_id: o.id, total: money(o.total), payment: 'Cash on delivery', message: orderText(o) }) }); } catch (e) { /* order still saved */ }
+  function syncOrder(o) {
+    // Sends the order to your Google Sheet (admin panel). Unsent orders are retried on the next visit.
+    if (!S.orderEndpoint || o.synced) return Promise.resolve();
+    var payload = { id: o.id, items: o.items.map(function (i) { return { name: i.name, size: i.size, qty: i.qty, price: i.price }; }),
+      sub: o.sub, disc: o.disc, coupon: o.coupon, ship: o.ship, fee: o.fee, total: o.total, customer: o.customer };
+    return backend('create', { order: payload }).then(function (j) {
+      if (j && j.ok) { o.synced = true; saveOrders(); }
+    }).catch(function () { /* offline: retried later */ });
   }
+
 
   /* ---------- Order confirmation ---------- */
   function findOrder(id) { return orders.filter(function (o) { return o.id === id; })[0]; }
@@ -489,12 +500,27 @@
     var html = head('My orders', [['My orders']], '<p class="muted" style="margin:0">Orders placed on this device.' + (WA ? ' For updates, message us on WhatsApp.' : '') + '</p>') + '<div class="orders">' +
       (orders.length ? orders.map(function (o) {
         var d = new Date(o.date);
-        return '<article class="order-card"><div class="order-top"><div><b>Order ' + esc(o.id) + '</b><div class="muted" style="font-size:13px">Placed ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + money(o.total) + ' · Cash on delivery</div></div><span class="status">' + esc(o.status) + '</span></div>' +
+        var steps = ['Placed', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
+        var live = o.liveStatus === 'New' ? 'Placed' : o.liveStatus;
+        var at = live ? steps.indexOf(live) : (o.waSent || !WA ? 1 : 0);
+        var label = live ? (live === 'Cancelled' ? 'Cancelled' : live) : esc(o.status);
+        return '<article class="order-card"><div class="order-top"><div><b>Order ' + esc(o.id) + '</b><div class="muted" style="font-size:13px">Placed ' + d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + money(o.total) + ' · Cash on delivery</div></div><span class="status">' + label + '</span></div>' +
           '<div class="thumbs">' + o.items.map(function (i) { return '<img src="' + img(i.img, 120) + '" alt="' + esc(i.name) + '">'; }).join('') + '</div>' +
-          '<div class="track" aria-label="Order progress"><div class="on">Placed</div><div class="' + (o.waSent || !WA ? 'on' : '') + '">' + (WA ? 'Sent on WhatsApp' : 'Confirmed') + '</div><div>Shipped</div><div>Delivered</div></div>' +
+          (live === 'Cancelled' ? '<p class="warn" style="margin:0">This order was cancelled. Contact us if you have questions.</p>'
+            : '<div class="track" aria-label="Order progress">' + (live ? steps : ['Placed', WA ? 'Sent on WhatsApp' : 'Confirmed', 'Shipped', 'Delivered']).map(function (s, k) { return '<div class="' + (k <= at ? 'on' : '') + '">' + s + '</div>'; }).join('') + '</div>') +
           '<div class="btn-row"><a class="btn btn-outline" href="#/order/' + esc(o.id) + '">View details</a>' + (WA ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink('Hi Trendulum! I need an update on my order ' + o.id) + '">' + I.wa + 'Ask about this order</a>' : '<a class="btn btn-outline" href="#/page/contact">Get help</a>') + '</div></article>';
       }).join('') : emptyState('You haven\'t placed any orders on this device yet.')) + '</div>';
-    return { title: 'My orders – ' + S.name, html: html };
+    return { title: 'My orders – ' + S.name, html: html, after: refreshLiveStatus };
+  }
+
+  var liveChecked = false;
+  function refreshLiveStatus() {
+    // Ask the order sheet for the latest status of each order on this device.
+    if (!S.orderEndpoint || liveChecked || !orders.length) return;
+    liveChecked = true;
+    Promise.all(orders.slice(0, 10).map(function (o) {
+      return backend('track', { id: o.id, phone: o.customer.phone }).then(function (j) { if (j && j.ok && j.status) o.liveStatus = j.status; }).catch(function () { /* offline */ });
+    })).then(function () { saveOrders(); if ((parseHash() || {}).parts && parseHash().parts[0] === 'orders') route(); setTimeout(function () { liveChecked = false; }, 30000); });
   }
 
   /* ---------- Info pages ---------- */
@@ -649,7 +675,7 @@
     e.preventDefault();
     var em = $('#newsEmail').value.trim();
     var list = store.get('newsletter', []); if (list.indexOf(em) < 0) list.push(em); store.set('newsletter', list);
-    if (S.orderEndpoint) { try { fetch(S.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ _subject: 'New newsletter signup', email: em }) }); } catch (er) { /* ignore */ } }
+    if (S.orderEndpoint) backend('subscribe', { email: em }).catch(function () { /* ignore */ });
     e.target.innerHTML = '<p class="micro" style="margin:0;color:var(--green)">✓ Thanks! You\'re on the list.</p>';
   });
   $('#hdrSearch').addEventListener('submit', function (e) {
@@ -673,4 +699,5 @@
   $$('[data-store="address"]').forEach(function (el) { el.textContent = S.address; });
   updateCounts();
   route();
+  orders.filter(function (o) { return !o.synced; }).slice(0, 5).forEach(syncOrder);
 })();

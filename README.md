@@ -11,7 +11,8 @@ A complete, mobile-friendly online store for **clothes, watches and shoes** with
 - **Checkout without an account**: name, mobile, address, state — with friendly error messages
 - **Cash on delivery** for every order (no online payment)
 - Optional WhatsApp mode: add a number in `config.js` and placing an order opens WhatsApp with the full order, plus chat buttons on every page
-- Order confirmation page and a **My orders** page
+- Order confirmation page and a **My orders** page with live order status
+- **Admin panel** at `/admin.html`: see every order, call/WhatsApp customers, change status, notes, packing slips, Excel export — orders are stored in your own Google Sheet (see **ADMIN-SETUP.md**)
 - About, Contact, FAQs, Delivery & returns, Privacy and Terms pages
 - Phone-friendly bottom menu (Home · Shop · Wishlist · Bag)
 
@@ -21,12 +22,12 @@ Open **`config.js`** and fill in:
 | Setting | What to put |
 |---|---|
 | `whatsapp` | *(Optional)* A WhatsApp number to switch on WhatsApp order confirmation and chat buttons. Country code + number, digits only. Leave `''` to keep WhatsApp off (current setting). |
-| `orderEndpoint` | *(Recommended)* A free [Formspree](https://formspree.io) form link. Every order is then **emailed to you automatically**. |
+| `orderEndpoint` | **Required to receive orders.** Your Google Apps Script web app link — see **ADMIN-SETUP.md**. Orders then go to your Google Sheet + admin panel, and you get an email for each. |
 | `email`, `address` | Your contact details shown on the site. |
 | `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |
 | `coupons` | Your discount codes. |
 
-> ⚠️ **Important:** with WhatsApp off, orders are only saved in the shopper's browser. Set `orderEndpoint` (free Formspree form) so every order is **emailed to you** — otherwise you won't receive orders.
+> ⚠️ **Important:** until `orderEndpoint` is set, orders are only saved in the shopper's browser and **you won't receive them**. Follow **ADMIN-SETUP.md** first.
 
 ## Products
 Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, description and photo.
@@ -42,6 +43,9 @@ Edit **`products.js`**. Each product has a name, price, MRP, sizes, colour, desc
 | `config.js` | **Your store settings** |
 | `products.js` | **Your products** |
 | `assets/` | Logo and flame icon |
+| `admin.html`, `admin.js`, `admin.css` | Order admin panel |
+| `apps-script/Code.gs` | Order database script for your Google Sheet |
+| `ADMIN-SETUP.md` | Step-by-step admin setup |
 
 ## Before going live, check
 - Your returns, delivery and COD promises in `config.js` match what you really offer

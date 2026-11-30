@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Orders – Trendulum Admin</title>
+<link rel="icon" href="assets/flame.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="login" hidden>
+  <div class="login-box">
+    <img src="assets/logo.png" alt="Trendulum" class="login-logo" width="200" height="39">
+    <h1 class="h1">admin login</h1>
+    <p class="muted" id="loginHint">Enter your admin password to see orders.</p>
+    <form id="loginForm">
+      <label for="key" class="lbl">Admin password</label>
+      <input id="key" type="password" autocomplete="current-password" required>
+      <label class="check"><input type="checkbox" id="remember"> Keep me logged in on this device</label>
+      <p class="err" id="loginErr" role="alert" hidden></p>
+      <button class="btn btn-dark btn-block" type="submit" id="loginBtn">Log in</button>
+    </form>
+    <div id="setupNote" class="note" hidden>
+      <b>Order database not connected yet.</b>
+      <p>Follow <b>ADMIN-SETUP.md</b> (5 minutes) to connect a Google Sheet. Until then you can explore the panel with sample orders.</p>
+    </div>
+    <button class="btn btn-outline btn-block" id="demoBtn" type="button">Try demo with sample orders</button>
+    <a class="back" href="./">← Back to store</a>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top">
+    <a href="./" class="cell logo-cell" title="Open store"><img src="assets/logo.png" alt="Trendulum" width="150" height="29"></a>
+    <div class="cell title-cell"><span class="h2">orders</span><span class="demo-tag" id="demoTag" hidden>DEMO</span></div>
+    <span class="cell sync" id="sync" aria-live="polite">—</span>
+    <button class="cell icon" id="refreshBtn" aria-label="Refresh orders" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button class="cell icon" id="exportBtn" aria-label="Download orders as Excel/CSV" title="Export CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button>
+    <button class="cell icon" id="logoutBtn" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/></svg></button>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist" id="tabs" aria-label="Filter by status"></div>
+    <label class="search"><span class="sr-only">Search orders</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search name, phone, order ID, city, pincode">
+    </label>
+  </div>
+
+  <main id="list" class="list" aria-live="polite"></main>
+</div>
+
+<!-- ORDER DRAWER -->
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-bg" data-close></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <div class="drawer-head">
+      <div><p class="muted small" id="dDate"></p><h2 id="dTitle" class="h2 keep"></h2></div>
+      <button class="x" data-close aria-label="Close">×</button>
+    </div>
+    <div class="drawer-body" id="dBody"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- PACKING SLIP (print only) -->
+<div id="slip" class="slip"></div>
+
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
