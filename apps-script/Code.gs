@@ -20,7 +20,9 @@ var SETTINGS = {
   NOTIFY_EMAIL: '',            // where new-order emails go ('' = your Google account email)
   SITE_URL: 'https://trendulum-store-voqn.vercel.app',  // your live website (prices are read from here)
 
-  // Razorpay → Dashboard → Account & Settings → API Keys (use Test keys first)
+  // Razorpay → Dashboard → Account & Settings → API Keys (use Test keys first).
+  // Recommended: leave these blank and add them under Project Settings (⚙️) → Script properties
+  // as RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET instead, so the keys are never in the code.
   RAZORPAY_KEY_ID: '',         // starts with rzp_test_ or rzp_live_
   RAZORPAY_KEY_SECRET: '',
 
@@ -188,13 +190,22 @@ function rzp_(method, path, body) {
   if (body) { opts.contentType = 'application/json'; opts.payload = JSON.stringify(body); }
   var r = UrlFetchApp.fetch('https://api.razorpay.com/v1' + path, opts), j = {};
   try { j = JSON.parse(r.getContentText()); } catch (e) { /* ignore */ }
-  if (r.getResponseCode() >= 300) throw new Error('Razorpay: ' + ((j.error && j.error.description) || 'request failed'));
+  var code = r.getResponseCode();
+  if (code === 401) throw new Error('Online payment is unavailable: Razorpay rejected the API keys. Please pay with cash on delivery.');
+  if (code >= 300) throw new Error('Razorpay: ' + ((j.error && j.error.description) || 'request failed (' + code + ')'));
   return j;
+}
+
+// Run this from the Apps Script editor to check your Razorpay keys (creates a ₹1 order that is never charged).
+function testRazorpay() {
+  var o = rzp_('post', '/orders', { amount: 100, currency: 'INR', receipt: 'keycheck-' + Date.now() });
+  Logger.log('Razorpay keys work ✓ (' + (setting_('RAZORPAY_KEY_ID').indexOf('rzp_live_') === 0 ? 'LIVE' : 'TEST') + ' mode). Test order: ' + o.id);
 }
 
 function payStart_(o) {
   validCustomer_(o);
   var t = price_(o, 'online'), sh = sheet_(), r = findRow_(sh, o.id);
+  if (!(t.total >= 1)) throw new Error('Order total must be at least ₹1 for online payment');  // Razorpay minimum: 100 paise
   if (r) {
     var row = rowObj_(sh, r);
     if (row['Payment status'] === 'Paid') throw new Error('This order is already paid');
@@ -212,6 +223,7 @@ function payStart_(o) {
 }
 
 function payVerify_(req) {
+  if (!req.razorpay_order_id || !req.razorpay_payment_id || !req.razorpay_signature) throw new Error('Missing payment details');
   var sh = sheet_(), r = findRow_(sh, String(req.id || ''));
   if (!r) throw new Error('Order not found');
   var row = rowObj_(sh, r);
