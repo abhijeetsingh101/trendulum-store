@@ -7,9 +7,9 @@ window.STORE = {
   tagline: 'Trending clothes, watches and shoes',
 
   // WhatsApp number that receives and confirms orders
-  // (country code + number, digits only).
+  // (country code + number, digits only). It is used only inside the
+  // WhatsApp buttons and is not shown as text anywhere on the site.
   whatsapp: '',
-  phoneDisplay: '[removed]',
 
   // OPTIONAL: also get every order by email. Create a free form at https://formspree.io,
   // then paste its link here, e.g. 'https://formspree.io/f/abcdwxyz'. Leave '' to skip.

@@ -1,6 +1,6 @@
 # Trendulum Store
 
-A complete, mobile-friendly online store for **clothes, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — every order is confirmed on **WhatsApp ([removed])**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
+A complete, mobile-friendly online store for **clothes, watches and shoes** with a sharp, line-based layout in the Trendulum logo colours (flame orange, amber and charcoal) and a swinging-pendulum theme. **Cash on delivery only** — every order is confirmed on **WhatsApp**. No payment gateway needed. Plain HTML, CSS and JavaScript — no build step, works on Vercel, Netlify, GitHub Pages or any web host.
 
 ## What shoppers can do
 - Browse **30 products** with real photos across Clothes, Watches and Shoes
@@ -21,9 +21,9 @@ Open **`config.js`** and fill in:
 
 | Setting | What to put |
 |---|---|
-| `whatsapp` | WhatsApp number that receives orders (now ``). Country code + number, digits only. |
+| `whatsapp` | WhatsApp number that receives orders. Country code + number, digits only. Used only inside the WhatsApp buttons, never shown as text. |
 | `orderEndpoint` | *(Recommended)* A free [Formspree](https://formspree.io) form link. Every order is then **emailed to you automatically**. |
-| `phoneDisplay`, `email`, `address` | Your contact details shown on the site. |
+| `email`, `address` | Your contact details shown on the site. |
 | `freeShippingAbove`, `shippingFee`, `codFee`, `returnDays` | Your delivery and returns rules. |
 | `coupons` | Your discount codes. |
 

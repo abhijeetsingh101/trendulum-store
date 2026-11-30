@@ -499,7 +499,7 @@
     }],
     contact: ['Contact us', function () {
       return '<p>Questions about sizes, an order or a return? The fastest way to reach us is WhatsApp.</p><div class="contact-grid">' +
-        '<div class="contact-card">' + I.wa + '<h3>WhatsApp / Call</h3><p><a target="_blank" rel="noopener" href="' + waLink('Hi Trendulum!') + '">' + esc(S.phoneDisplay) + '</a><br>' + esc(S.supportHours) + '</p></div>' +
+        '<div class="contact-card">' + I.wa + '<h3>WhatsApp</h3><p><a target="_blank" rel="noopener" href="' + waLink('Hi Trendulum!') + '">Chat with us on WhatsApp</a><br>' + esc(S.supportHours) + '</p></div>' +
         '<div class="contact-card">' + I.mail + '<h3>Email</h3><p>' + esc(S.email) + '</p></div>' +
         '<div class="contact-card">' + I.pin + '<h3>Address</h3><p>' + esc(S.address) + '</p></div></div>' +
         '<h2>Send us a message</h2><form id="contactForm" class="contact-form" novalidate><div class="form-grid">' +
